@@ -140,28 +140,31 @@ class Preferences extends StatelessWidget {
   Widget _buildListTile(BuildContext context, {required IconData icon, required String title, required VoidCallback onTap}) {
     final theme = Theme.of(context);
     
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-      leading: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.05)),
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.05)),
+          ),
+          child: Icon(icon, color: theme.colorScheme.primary, size: 22),
         ),
-        child: Icon(icon, color: theme.colorScheme.primary, size: 22),
-      ),
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: 16,
-          fontFamily: "Saira",
-          fontWeight: FontWeight.w500,
-          color: theme.colorScheme.onSurface,
+        title: Text(
+          title,
+          style: TextStyle(
+            fontSize: 16,
+            fontFamily: "Saira",
+            fontWeight: FontWeight.w500,
+            color: theme.colorScheme.onSurface,
+          ),
         ),
+        trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withOpacity(0.3)),
+        onTap: onTap,
       ),
-      trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withOpacity(0.3)),
-      onTap: onTap,
     );
   }
 

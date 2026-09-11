@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:woodyz/core/theme/theme_provider.dart';
+import 'package:woodyz/features/auth/presentation/pages/about.dart';
+import 'package:woodyz/features/auth/presentation/pages/help.dart';
+import 'package:woodyz/features/auth/presentation/pages/account&security.dart';
+import 'package:woodyz/features/auth/presentation/pages/privacy_policy.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -27,62 +31,89 @@ class SettingsPage extends StatelessWidget {
         children: [
           const SizedBox(height: 16),
           _buildSectionHeader(context, "Appearance"),
-          SwitchListTile(
-            secondary: Icon(
-              isDark ? Icons.dark_mode : Icons.light_mode,
-              color: theme.colorScheme.primary,
-            ),
-            title: const Text(
-              "Dark Mode",
-              style: TextStyle(fontFamily: "Saira", fontSize: 16),
-            ),
-            subtitle: Text(
-              themeProvider.themeMode == ThemeMode.system ? "Following System" : (isDark ? "On" : "Off"),
-              style: TextStyle(
-                fontFamily: "Saira", 
-                fontSize: 12, 
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+          Material(
+            color: Colors.transparent,
+            child: SwitchListTile(
+              secondary: Icon(
+                isDark ? Icons.dark_mode : Icons.light_mode,
+                color: theme.colorScheme.primary,
               ),
+              title: const Text(
+                "Dark Mode",
+                style: TextStyle(fontFamily: "Saira", fontSize: 16),
+              ),
+              subtitle: Text(
+                themeProvider.themeMode == ThemeMode.system ? "Following System" : (isDark ? "On" : "Off"),
+                style: TextStyle(
+                  fontFamily: "Saira", 
+                  fontSize: 12, 
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+              ),
+              value: isDark,
+              activeThumbColor: theme.colorScheme.primary,
+              onChanged: (bool value) {
+                themeProvider.toggleTheme(value);
+              },
             ),
-            value: isDark,
-            activeThumbColor: theme.colorScheme.primary,
-            onChanged: (bool value) {
-              themeProvider.toggleTheme(value);
-            },
           ),
-          ListTile(
-            leading: Icon(Icons.brightness_auto, color: theme.colorScheme.primary),
-            title: const Text(
-              "Use System Settings",
-              style: TextStyle(fontFamily: "Saira", fontSize: 16),
+          Material(
+            color: Colors.transparent,
+            child: ListTile(
+              leading: Icon(Icons.brightness_auto, color: theme.colorScheme.primary),
+              title: const Text(
+                "Use System Settings",
+                style: TextStyle(fontFamily: "Saira", fontSize: 16),
+              ),
+              trailing: themeProvider.themeMode == ThemeMode.system 
+                  ? Icon(Icons.check, color: theme.colorScheme.primary) 
+                  : null,
+              onTap: () => themeProvider.setSystemTheme(),
             ),
-            trailing: themeProvider.themeMode == ThemeMode.system 
-                ? Icon(Icons.check, color: theme.colorScheme.primary) 
-                : null,
-            onTap: () => themeProvider.setSystemTheme(),
           ),
           
           const Divider(indent: 16, endIndent: 16),
           
           _buildSectionHeader(context, "Account"),
-          _buildSettingTile(
-            context,
-            icon: Icons.lock_outline,
-            title: "Privacy & Security",
+          Material(
+            color: Colors.transparent,
+            child: _buildSettingTile(
+              context,
+              icon: Icons.lock_outline,
+              title: "Privacy & Security",
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const PrivacyPolicyPage()),
+              ),
+            ),
           ),
           
           const Divider(indent: 16, endIndent: 16),
           
           _buildSectionHeader(context, "Support"),
-          _buildSettingTile(
-            context,
-            icon: Icons.help_outline,
-            title: "Help Center",
+          Material(
+            color: Colors.transparent,
+            child: _buildSettingTile(
+              context,
+              icon: Icons.help_outline,
+              title: "Help Center",
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const HelpPage()),
+              ),
+            ),
           ),
-          _buildSettingTile(
-            context,
-            icon: Icons.info_outline,
-            title: "About Woodyz",
+          Material(
+            color: Colors.transparent,
+            child: _buildSettingTile(
+              context,
+              icon: Icons.info_outline,
+              title: "About Woodyz",
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AboutPage()),
+              ),
+            ),
           ),
         ],
       ),
@@ -105,18 +136,19 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingTile(BuildContext context, {required IconData icon, required String title}) {
+  Widget _buildSettingTile(BuildContext context, {required IconData icon, required String title, VoidCallback? onTap}) {
     final theme = Theme.of(context);
-    return ListTile(
-      leading: Icon(icon, color: theme.colorScheme.onSurface.withValues(alpha: 0.7)),
-      title: Text(
-        title,
-        style: const TextStyle(fontFamily: "Saira", fontSize: 16),
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        leading: Icon(icon, color: theme.colorScheme.onSurface.withValues(alpha: 0.7)),
+        title: Text(
+          title,
+          style: const TextStyle(fontFamily: "Saira", fontSize: 16),
+        ),
+        trailing: const Icon(Icons.chevron_right, size: 20),
+        onTap: onTap,
       ),
-      trailing: const Icon(Icons.chevron_right, size: 20),
-      onTap: () {
-        // TODO: Navigation
-      },
     );
   }
 }

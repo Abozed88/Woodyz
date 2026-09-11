@@ -30,7 +30,7 @@ class _ArthomeState extends State<Arthome> {
   }
 
   List<Widget> get _screens => [
-    Homescreen(artisan: widget.artisan,),
+    Homescreen(artisan: widget.artisan, pageController: _pageController,),
     Upload(artisan: widget.artisan),
     Profile(a: widget.artisan),
   ];
@@ -48,12 +48,12 @@ class _ArthomeState extends State<Arthome> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text(
-          "Woodyz", 
+          "Woodyz",
           style: TextStyle(
             fontFamily: "Western",
             fontSize: 24,

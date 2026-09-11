@@ -83,7 +83,7 @@ class _DetailsState extends State<Details> {
       );
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Failed to delete product")),
+        const SnackBar(content: Text("Unable to delete product. Please try again.")),
       );
     }
   }
@@ -286,7 +286,7 @@ class _DetailsState extends State<Details> {
                       _saved = wasSaved;
                     });
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Failed to update favorites.")),
+                      const SnackBar(content: Text("Unable to update favorites. Please try again.")),
                     );
                   }
                 },
@@ -587,7 +587,21 @@ class _DetailsState extends State<Details> {
                       const SizedBox(height: 16),
                       
                       if (_isLoadingReviews)
-                        Center(child: Lottie.asset('assets/animations/progressloading.json', height: 80))
+                        Center(
+                          child: SizedBox(
+                            height: 80,
+                            width: 80,
+                            child: RepaintBoundary(
+                              child: FittedBox(
+                                fit: BoxFit.contain,
+                                child: Lottie.asset(
+                                  'assets/animations/progressloading.json',
+                                  key: const ValueKey('details_reviews_loading'),
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
                       else if (_reviews.isEmpty)
                         Center(
                           child: Padding(
@@ -755,7 +769,21 @@ class FullScreenImage extends StatelessWidget {
                   fit: BoxFit.contain,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
-                    return Center(child: Lottie.asset('assets/animations/progressloading.json', height: 100));
+                    return Center(
+                      child: SizedBox(
+                        height: 100,
+                        width: 100,
+                        child: RepaintBoundary(
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: Lottie.asset(
+                              'assets/animations/progressloading.json',
+                              key: const ValueKey('full_screen_loading'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
                   },
                 ),
               ),

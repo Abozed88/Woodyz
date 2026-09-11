@@ -133,7 +133,7 @@ class _LoginState extends State<Login> {
               final email = _resetEmailController.text.trim();
               if (email.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Please enter your email")),
+                  const SnackBar(content: Text("Enter your email address to reset password.")),
                 );
                 return;
               }
@@ -149,7 +149,7 @@ class _LoginState extends State<Login> {
                   );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Failed to send reset link. Please try again.")),
+                    const SnackBar(content: Text("Unable to send reset link. Please try again.")),
                   );
                 }
               }
@@ -175,7 +175,21 @@ class _LoginState extends State<Login> {
           if (_isLoading) {
             return Scaffold(
               backgroundColor: theme.scaffoldBackgroundColor,
-              body: Center(child: Lottie.asset('assets/animations/progressloading.json')),
+              body: Center(
+                child: SizedBox(
+                  height: 100,
+                  width: 100,
+                  child: RepaintBoundary(
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: Lottie.asset(
+                        'assets/animations/progressloading.json',
+                        key: const ValueKey('login_initial_loading'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             );
           }
 
@@ -303,7 +317,19 @@ class _LoginState extends State<Login> {
                                           foregroundColor: theme.colorScheme.onPrimary,
                                         ),
                                         child: _isLoggingIn
-                                            ? Lottie.asset('assets/animations/progressloading.json', height: 40)
+                                            ? SizedBox(
+                                                height: 40,
+                                                width: 40,
+                                                child: RepaintBoundary(
+                                                  child: FittedBox(
+                                                    fit: BoxFit.contain,
+                                                    child: Lottie.asset(
+                                                      'assets/animations/progressloading.json',
+                                                      key: const ValueKey('login_submit_loading'),
+                                                    ),
+                                                  ),
+                                                ),
+                                              )
                                             : const Text(
                                                 "LOG IN",
                                                 style: TextStyle(

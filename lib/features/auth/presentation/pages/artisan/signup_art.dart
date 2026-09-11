@@ -274,7 +274,19 @@ class _SignupArtState extends State<SignupArt> {
                                         elevation: 4,
                                       ),
                                       child: _isSigningUp
-                                          ? Lottie.asset('assets/animations/progressloading.json', height: 40)
+                                          ? SizedBox(
+                                              height: 40,
+                                              width: 40,
+                                              child: RepaintBoundary(
+                                                child: FittedBox(
+                                                  fit: BoxFit.contain,
+                                                  child: Lottie.asset(
+                                                    'assets/animations/progressloading.json',
+                                                    key: const ValueKey('signup_art_loading'),
+                                                  ),
+                                                ),
+                                              ),
+                                            )
                                           : Text(
                                               "CREATE ARTISAN ACCOUNT",
                                               style: TextStyle(
@@ -308,7 +320,7 @@ class _SignupArtState extends State<SignupArt> {
     if (_key.currentState!.validate()){
       if (_selectedSkills.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Please select at least one skill")),
+          const SnackBar(content: Text("Select at least one skill to showcase your craft.")),
         );
         return;
       }

@@ -56,7 +56,14 @@ class AboutPage extends StatelessWidget {
                 applicationVersion: "1.0.0",
                 applicationIcon: Padding(
                   padding: const EdgeInsets.all(12.0),
-                  child: Image.asset('assets/icons/woodyz-logo.jpeg', height: 60),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/icons/woodyz-logo.jpeg',
+                      height: 60,
+                      width: 60,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
               );
             }),
@@ -91,7 +98,12 @@ class AboutPage extends StatelessWidget {
           )
         ],
       ),
-      child: Image.asset('assets/icons/woodyz-logo.jpeg')
+      child: ClipOval(
+        child: Image.asset(
+          'assets/icons/woodyz-logo.jpeg',
+          fit: BoxFit.cover,
+        ),
+      ),
     );
   }
 
@@ -130,11 +142,14 @@ class AboutPage extends StatelessWidget {
   }
 
   Widget _buildLinkTile(BuildContext context, String title, IconData icon, VoidCallback onTap) {
-    return ListTile(
-      leading: Icon(icon, size: 22),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500, fontFamily: "Saira")),
-      trailing: const Icon(Icons.open_in_new, size: 16, color: Colors.grey),
-      onTap: onTap,
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        leading: Icon(icon, size: 22),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500, fontFamily: "Saira")),
+        trailing: const Icon(Icons.open_in_new, size: 16, color: Colors.grey),
+        onTap: onTap,
+      ),
     );
   }
 }

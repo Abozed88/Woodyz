@@ -1,6 +1,8 @@
-# Tasks: 2FA for Product Uploads
+# Tasks: Fix ListTile UI Assertion and Button Responsiveness
 
-- `[x]` Add `isMFAEnabled` and update MFA logic in `AuthProvider`
-- `[x]` Create `MFAVerifyDialog` in `lib/features/auth/presentation/widgets/mfa_verify_dialog.dart`
-- `[x]` Integrate MFA verification into `_handleUpload` in `upload.dart`
-- `[x]` Verify functionality with and without 2FA enabled
+- `[ ]` Fix `ListTile` assertion in `upload.dart`
+- `[ ]` Fix `ListTile` assertion in `account&security.dart`
+- `[ ]` Fix `ListTile` assertion in `settings.dart`
+- `[ ]` Fix `ListTile` assertion in `profile_widgets.dart`
+- `[ ]` Optimize "create my first product" button in `homescreen.dart`
+- `[ ]` Verify all UI fixes and performance

@@ -201,7 +201,19 @@ class _SignupCustState extends State<SignupCust> {
                                         elevation: 4,
                                       ),
                                       child: _isSigningUp
-                                          ? Lottie.asset('assets/animations/progressloading.json', height: 40)
+                                          ? SizedBox(
+                                              height: 40,
+                                              width: 40,
+                                              child: RepaintBoundary(
+                                                child: FittedBox(
+                                                  fit: BoxFit.contain,
+                                                  child: Lottie.asset(
+                                                    'assets/animations/progressloading.json',
+                                                    key: const ValueKey('signup_cust_loading'),
+                                                  ),
+                                                ),
+                                              ),
+                                            )
                                           : Text(
                                               "CREATE ACCOUNT",
                                               style: TextStyle(

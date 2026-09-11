@@ -348,36 +348,38 @@ class _AvailabilityToggleState extends State<AvailabilityToggle> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
-    return SwitchListTile(
-
-      title: const Text(
-        "Is Available",
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-          fontFamily: "Saira",
+    return Material(
+      color: Colors.transparent,
+      child: SwitchListTile(
+        title: const Text(
+          "Is Available",
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            fontFamily: "Saira",
+          ),
         ),
-      ),
-      subtitle: Text(
-        _isAvailable ? "Visible to customers" : "Hidden from search",
-        style: TextStyle(
-          fontSize: 12,
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-          fontFamily: "Saira",
+        subtitle: Text(
+          _isAvailable ? "Visible to customers" : "Hidden from search",
+          style: TextStyle(
+            fontSize: 12,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            fontFamily: "Saira",
+          ),
         ),
+        value: _isAvailable,
+        activeThumbColor: Colors.white,
+        activeTrackColor: Colors.green,
+        inactiveThumbColor: Colors.white,
+        inactiveTrackColor: theme.colorScheme.onSurface.withOpacity(0.1),
+        onChanged: (bool value) {
+          setState(() {
+            _isAvailable = value;
+            widget.p.isAvailable = value;
+          });
+        },
+        contentPadding: EdgeInsets.zero,
       ),
-      value: _isAvailable,
-      activeThumbColor: Colors.white,
-      activeTrackColor: Colors.green,
-      inactiveThumbColor: Colors.white,
-      inactiveTrackColor: theme.colorScheme.onSurface.withOpacity(0.1),
-      onChanged: (bool value) {
-        setState(() {
-          _isAvailable = value;
-          widget.p.isAvailable = value;
-        });
-      },
-      contentPadding: EdgeInsets.zero,
     );
   }
 }

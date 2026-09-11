@@ -49,7 +49,7 @@ class _EditProductState extends State<EditProduct> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Update failed: $e")),
+            const SnackBar(content: Text("Unable to update product. Please try again.")),
           );
         }
       } finally {

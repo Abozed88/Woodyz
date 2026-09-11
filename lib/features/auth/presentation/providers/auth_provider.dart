@@ -74,7 +74,7 @@ class AuthProvider {
       debugPrint("Login error: $e");
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Login failed: ${e.toString()}")),
+          const SnackBar(content: Text("Unable to log in. Please check your credentials and try again.")),
         );
       }
     }
@@ -173,7 +173,7 @@ class AuthProvider {
       debugPrint("Signup error: $e");
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Signup failed: ${e.toString()}")),
+          const SnackBar(content: Text("Unable to sign up. Please try again later.")),
         );
       }
       return null;

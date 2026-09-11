@@ -157,7 +157,7 @@ class _AccountSecurityState extends State<AccountSecurity> {
                   );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Failed to delete account. Please try again later.")),
+                    const SnackBar(content: Text("Unable to delete account. Please try again later.")),
                   );
                 }
               }
@@ -194,31 +194,40 @@ class _AccountSecurityState extends State<AccountSecurity> {
             
             const SizedBox(height: 32),
             _buildSectionTitle("Security"),
-            _buildListTile(
-              icon: Icons.lock_reset_outlined,
-              title: "Change Password",
-              subtitle: "Update your account password",
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const ChangePassword()),
-                );
-              },
+            Material(
+              color: Colors.transparent,
+              child: _buildListTile(
+                icon: Icons.lock_reset_outlined,
+                title: "Change Password",
+                subtitle: "Update your account password",
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const ChangePassword()),
+                  );
+                },
+              ),
             ),
-            _buildSwitchTile(
-              icon: Icons.verified_user_outlined,
-              title: "Two-Factor Auth",
-              value: _twoFactorEnabled,
-              onChanged: _toggle2FA,
+            Material(
+              color: Colors.transparent,
+              child: _buildSwitchTile(
+                icon: Icons.verified_user_outlined,
+                title: "Two-Factor Auth",
+                value: _twoFactorEnabled,
+                onChanged: _toggle2FA,
+              ),
             ),
 
             const SizedBox(height: 32),
             _buildSectionTitle("Advanced"),
-            _buildListTile(
-              icon: Icons.delete_forever_outlined,
-              title: "Delete Account",
-              titleColor: Colors.redAccent,
-              onTap: _showDeleteAccountDialog,
+            Material(
+              color: Colors.transparent,
+              child: _buildListTile(
+                icon: Icons.delete_forever_outlined,
+                title: "Delete Account",
+                titleColor: Colors.redAccent,
+                onTap: _showDeleteAccountDialog,
+              ),
             ),
             const SizedBox(height: 40),
             Center(
@@ -273,9 +282,9 @@ class _AccountSecurityState extends State<AccountSecurity> {
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon, color: titleColor ?? Theme.of(context).colorScheme.onSurface),
       title: Text(
-        title, 
+        title,
         style: TextStyle(
-          fontFamily: "Saira", 
+          fontFamily: "Saira",
           fontWeight: FontWeight.w600,
           color: titleColor
         )

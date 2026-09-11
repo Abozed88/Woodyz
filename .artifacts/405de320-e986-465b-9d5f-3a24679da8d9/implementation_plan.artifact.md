@@ -1,36 +1,35 @@
-# Implementation Plan: 2FA for Product Uploads
+# Implementation Plan: Fix ListTile UI Assertion and Button Responsiveness
 
-Require Two-Factor Authentication (2FA) verification before an artisan can upload a new product, provided they have 2FA enabled on their account.
+Fix the "ListTile background color or ink splashes may be invisible" assertion error and investigate the responsiveness of the "create my first product" button.
 
 ## Proposed Changes
 
-### Auth Feature
+### UI Fixes (ListTile Assertion)
 
-#### [MODIFY] [auth_provider.dart](file:///C:/Users/Grandiose/Documents/Woodyz/lib/features/auth/presentation/providers/auth_provider.dart)
-- Add a helper method `isMFAEnabled()` to check if the user has any verified MFA factors.
-
-#### [NEW] [mfa_verify_dialog.dart](file:///C:/Users/Grandiose/Documents/Woodyz/lib/features/auth/presentation/widgets/mfa_verify_dialog.dart)
-- Create a reusable dialog widget that:
-    - Prompts the user for a 6-digit MFA code.
-    - Calls `verifyMFA` from `AuthProvider`.
-    - Returns `true` if verification is successful.
+The assertion error occurs when a `ListTile` or `SwitchListTile` is wrapped in a `Container` with a background color but without a `Material` widget ancestor that provides the surface for ink splashes.
 
 #### [MODIFY] [upload.dart](file:///C:/Users/Grandiose/Documents/Woodyz/lib/features/auth/presentation/pages/artisan/upload.dart)
-- Update the `_handleUpload` method:
-    - Before calling `ProductsProvider().addProduct`, check if the user has MFA enabled.
-    - If enabled, show the `MFAVerifyDialog`.
-    - Only proceed with the upload if MFA verification succeeds or if MFA is not enabled.
+- Remove the outer `Container` with `color: theme.scaffoldBackgroundColor`.
+- Use a `Material` widget or just rely on the `Scaffold` background from the parent (`Arthome`).
+
+#### [MODIFY] [account&security.dart](file:///C:/Users/Grandiose/Documents/Woodyz/lib/features/auth/presentation/pages/account&security.dart)
+- Wrap `SwitchListTile` and `ListTile` in `Material(color: Colors.transparent)` to ensure ink splashes are rendered correctly.
+
+#### [MODIFY] [settings.dart](file:///C:/Users/Grandiose/Documents/Woodyz/lib/features/auth/presentation/pages/settings.dart)
+- Ensure all tiles are wrapped in `Material` or the list itself is within a `Material` context.
+
+#### [MODIFY] [profile_widgets.dart](file:///C:/Users/Grandiose/Documents/Woodyz/lib/features/auth/presentation/widgets/profile_widgets.dart)
+- Wrap the tiles in `Material` within the `Preferences` widget.
+
+### Responsiveness (Homescreen Button)
+
+#### [MODIFY] [homescreen.dart](file:///C:/Users/Grandiose/Documents/Woodyz/lib/features/auth/presentation/pages/homescreen.dart)
+- Reduce the duration of `animateToPage` for the "create my first product" button to make it feel snappier (e.g., 200ms).
+- Ensure no unnecessary state updates are happening during the animation.
 
 ## Verification Plan
 
 ### Manual Verification
-1. **With 2FA Disabled**:
-    - Log in as an artisan without 2FA.
-    - Attempt to upload a product.
-    - Verify that the upload proceeds immediately as before.
-2. **With 2FA Enabled**:
-    - Enable 2FA in **Account & Security**.
-    - Attempt to upload a product.
-    - Verify that a dialog pops up asking for the 6-digit code.
-    - Enter an invalid code; verify the upload is blocked and an error is shown.
-    - Enter a valid code; verify the product is successfully uploaded.
+- Navigate to the **Upload** tab as an artisan and verify no assertion errors are thrown in the console.
+- Navigate to **Account & Security** and **Settings**; verify that tapping tiles shows a visible ripple effect and no errors occur.
+- Press the "create my first product" button in the empty store view and verify it navigates to the Upload tab quickly and smoothly.

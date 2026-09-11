@@ -270,7 +270,19 @@ class _UploadState extends State<Upload> {
                   minimumSize: const Size(double.infinity, 60),
                 ),
                 child: _isUploading
-                    ? Lottie.asset('assets/animations/progressloading.json', height: 40)
+                    ? SizedBox(
+                        height: 40,
+                        width: 40,
+                        child: RepaintBoundary(
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: Lottie.asset(
+                              'assets/animations/progressloading.json',
+                              key: const ValueKey('upload_submit_loading'),
+                            ),
+                          ),
+                        ),
+                      )
                     : const Text(
                         "UPLOAD PRODUCT",
                         style: TextStyle(letterSpacing: 1.5),
@@ -280,7 +292,7 @@ class _UploadState extends State<Upload> {
             ],
           ),
         ),
-      ),
+      )
     );
   }
 
@@ -288,7 +300,7 @@ class _UploadState extends State<Upload> {
     if (_key.currentState!.validate()) {
       if (_image == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Please select a product image")),
+          const SnackBar(content: Text("Select a product image to continue.")),
         );
         return;
       }
@@ -319,7 +331,11 @@ class _UploadState extends State<Upload> {
             SnackBar(content: Row(
               children: [
                 const Text("Product uploaded successfully!"),
-                Lottie.asset('assets/animations/Check Mark - Success.json')
+                Lottie.asset(
+                  'assets/animations/Check Mark - Success.json',
+                  key: const ValueKey('upload_success_lottie'),
+                  height: 30, // Added explicit height for stability
+                )
               ],
             )),
           );
@@ -328,7 +344,7 @@ class _UploadState extends State<Upload> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Upload failed: $e")),
+            const SnackBar(content: Text("Unable to upload product. Please try again.")),
           );
         }
       } finally {

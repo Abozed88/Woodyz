@@ -12,7 +12,8 @@ class Homescreen extends StatefulWidget {
   final double? minPrice;
   final double? maxPrice;
   final String? location;
-  const Homescreen({super.key,this.c, this.artisan,this.category = "all", this.query, this.minPrice, this.maxPrice, this.location});
+  final PageController? pageController;
+  const Homescreen({super.key,this.c, this.artisan,this.category = "all", this.query, this.minPrice, this.maxPrice, this.location, this.pageController});
 
   @override
   State<Homescreen> createState() => _HomescreenState();
@@ -88,29 +89,61 @@ class _HomescreenState extends State<Homescreen> {
             child: Center(
               child: SizedBox(
                 height: 60,
-                child: Lottie.asset('assets/animations/progressloading.json'),
+                width: 60,
+                child: RepaintBoundary(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: Lottie.asset(
+                      'assets/animations/progressloading.json',
+                      key: const ValueKey('loading_lottie'),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
       ],
     ):
         Center(
-          child: Row(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
-                height: 80,
-                width: 80,
-                child: Lottie.asset('assets/animations/No data found.json')
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    height: 90,
+                    width: 90,
+                    child: RepaintBoundary(
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: Lottie.asset(
+                          'assets/animations/No data found.json',
+                          key: const ValueKey('no_data_lottie'),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    "No products found",
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                      fontSize: 20,
+                      fontFamily: "Saira",
+                    ),
+                  ),
+                ],
               ),
-              Text(
-                "No products found",
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                  fontSize: 20,
-                  fontFamily: "Saira",
+              widget.artisan != null?
+              ElevatedButton(
+                onPressed: () => widget.pageController?.animateToPage(
+                  1,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
                 ),
-              ),
+                child: Text('create my first product')
+              )
+              :SizedBox(width: 1,)
             ],
           ),
         );

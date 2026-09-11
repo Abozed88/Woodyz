@@ -61,7 +61,7 @@ class _ProfileState extends State<Profile> {
     } else if (mounted) {
       setState(() => _isUpdating = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Failed to update field.")),
+        SnackBar(content: Text("Unable to update $label. Please try again.")),
       );
     }
   }
@@ -89,7 +89,7 @@ class _ProfileState extends State<Profile> {
       } else if (mounted) {
         setState(() => _isUpdatingAvatar = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Failed to update profile image.")),
+          const SnackBar(content: Text("Unable to update profile image. Please try again.")),
         );
       }
     } catch (e) {
@@ -127,7 +127,19 @@ class _ProfileState extends State<Profile> {
                                 color: Colors.black26,
                               ),
                               child: Center(
-                                child: Lottie.asset('assets/animations/progressloading.json', height: 60),
+                                child: SizedBox(
+                                  height: 60,
+                                  width: 60,
+                                  child: RepaintBoundary(
+                                    child: FittedBox(
+                                      fit: BoxFit.contain,
+                                      child: Lottie.asset(
+                                        'assets/animations/progressloading.json',
+                                        key: const ValueKey('profile_avatar_lottie'),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -366,7 +378,19 @@ class _ProfileState extends State<Profile> {
             },
             icon: isEditing 
               ? (_isUpdating 
-                  ? Lottie.asset('assets/animations/progressloading.json', height: 30) 
+                  ? SizedBox(
+                      height: 30,
+                      width: 30,
+                      child: RepaintBoundary(
+                        child: FittedBox(
+                          fit: BoxFit.contain,
+                          child: Lottie.asset(
+                            'assets/animations/progressloading.json',
+                            key: const ValueKey('profile_field_lottie'),
+                          ),
+                        ),
+                      ),
+                    ) 
                   : const Icon(Icons.check_circle, color: Colors.yellow, size: 20))
               : Icon(Icons.edit, color: theme.colorScheme.onSurface.withOpacity(0.5), size: 18),
             constraints: const BoxConstraints(),

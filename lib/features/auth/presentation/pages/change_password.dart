@@ -41,7 +41,7 @@ class _ChangePasswordState extends State<ChangePassword> {
           Navigator.pop(context); // Go back to login
         } else if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Failed to update password. Try again.")),
+            const SnackBar(content: Text("Unable to update password. Please try again.")),
           );
         }
       } finally {

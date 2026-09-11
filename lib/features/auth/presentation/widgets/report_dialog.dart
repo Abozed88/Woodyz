@@ -65,7 +65,7 @@ class _ReportDialogState extends State<ReportDialog> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Failed to submit report. Please try again later.")),
+          const SnackBar(content: Text("Unable to submit report. Please try again later.")),
         );
       }
     }

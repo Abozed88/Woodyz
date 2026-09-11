@@ -81,7 +81,6 @@ class HelpPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            _buildSearchBar(theme),
             const SizedBox(height: 32),
             _buildSectionTitle(theme, "Frequently Asked Questions"),
             FAQTile(
@@ -113,25 +112,6 @@ class HelpPage extends StatelessWidget {
             ),
             const SizedBox(height: 40),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBar(ThemeData theme) {
-    return TextField(
-      decoration: InputDecoration(
-        hintText: "Search help articles...",
-        prefixIcon: const Icon(Icons.search),
-        filled: true,
-        fillColor: theme.colorScheme.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: theme.colorScheme.onSurface.withValues(alpha: 0.1)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: theme.colorScheme.onSurface.withValues(alpha: 0.1)),
         ),
       ),
     );
@@ -191,12 +171,15 @@ Widget _buildContactCard(ThemeData theme, IconData icon, String title, String su
       borderRadius: BorderRadius.circular(15),
       side: BorderSide(color: theme.colorScheme.onSurface.withValues(alpha: 0.1)),
     ),
-    child: ListTile(
-      leading: Icon(icon, color: theme.colorScheme.primary),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: "Saira")),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-      onTap: onTap,
+    child: Material(
+      color: Colors.transparent,
+      child: ListTile(
+        leading: Icon(icon, color: theme.colorScheme.primary),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: "Saira")),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+        onTap: onTap,
+      ),
     ),
   );
 }
