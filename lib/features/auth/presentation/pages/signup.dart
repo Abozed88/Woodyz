@@ -5,6 +5,7 @@ import 'package:woodyz/features/auth/presentation/widgets/signup_widgets.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/core/theme/app_theme.dart';
+import 'package:woodyz/features/auth/presentation/widgets/country_selector.dart';
 
 class Signup extends StatefulWidget {
   const Signup({super.key});
@@ -94,7 +95,7 @@ class _SignupState extends State<Signup> {
                           borderRadius: BorderRadius.circular(4),
                           child: LinearProgressIndicator(
                             value: 0.5,
-                            backgroundColor: Colors.white.withOpacity(0.1),
+                            backgroundColor: Colors.white.withValues(alpha: 0.1),
                             valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
                             minHeight: 4,
                           ),
@@ -164,7 +165,7 @@ class _SignupState extends State<Signup> {
                                     Text(
                                       "I am joining as a:",
                                       style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
+                                        color: Colors.white.withValues(alpha: 0.7),
                                         fontSize: 14,
                                         fontFamily: "Saira",
                                         fontWeight: FontWeight.w500,
@@ -195,7 +196,18 @@ class _SignupState extends State<Signup> {
                                     ),
                                     const SizedBox(height: 32),
 
-                                    Location(user: _user),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: CountrySelector(
+                                            user: _user,
+                                            onChanged: () => setState(() {}),
+                                          )
+                                        ),
+                                        const SizedBox(width: 16),
+                                        Expanded(child: Location(user: _user, country: _user.country)),
+                                      ],
+                                    ),
                                     const SizedBox(height: 48),
 
                                     ElevatedButton(
@@ -299,10 +311,10 @@ class _RoleCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
-          color: isSelected ? primaryColor.withOpacity(0.15) : theme.colorScheme.surface,
+          color: isSelected ? primaryColor.withValues(alpha: 0.15) : theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? primaryColor : theme.colorScheme.onSurface.withOpacity(0.1),
+            color: isSelected ? primaryColor : theme.colorScheme.onSurface.withValues(alpha: 0.1),
             width: 2,
           ),
         ),
@@ -310,14 +322,14 @@ class _RoleCard extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: isSelected ? primaryColor : theme.colorScheme.onSurface.withOpacity(0.5),
+              color: isSelected ? primaryColor : theme.colorScheme.onSurface.withValues(alpha: 0.5),
               size: 32,
             ),
             const SizedBox(height: 12),
             Text(
               title,
               style: TextStyle(
-                color: isSelected ? primaryColor : theme.colorScheme.onSurface.withOpacity(0.5),
+                color: isSelected ? primaryColor : theme.colorScheme.onSurface.withValues(alpha: 0.5),
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 fontFamily: "Saira",
                 fontSize: 16,

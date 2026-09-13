@@ -5,6 +5,7 @@ import 'package:woodyz/features/auth/presentation/pages/settings.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'package:lottie/lottie.dart';
+import 'package:woodyz/core/utils/location_data.dart';
 
 class Profile extends StatefulWidget {
   final Customer? c;
@@ -49,6 +50,22 @@ class _ProfileState extends State<Profile> {
         if(label == "Instagram") u.instagram = newValue;
         if (label == "Bio") u.bio = newValue;
         if (label == "Location") u.location = newValue;
+        if (label == "Country") {
+          u.country = newValue;
+          // Auto-update location if it's invalid for the new country
+          final cities = LocationData.getCitiesForCountry(newValue);
+          if (cities != null && !cities.contains(u.location)) {
+            final defaultCity = cities.first;
+            u.location = defaultCity;
+            // Sync invalid location to database silently
+            AuthProvider(context: context).updateUserField(
+              userId: u.id,
+              role: u.role,
+              label: "Location",
+              value: defaultCity,
+            );
+          }
+        }
         if (label == "Skills") {
           (u as Artisan).skills = newValue.split(',').map((s) => s.trim()).toList();
         }
@@ -72,8 +89,8 @@ class _ProfileState extends State<Profile> {
       if (image == null) return;
 
       setState(() => _isUpdatingAvatar = true);
-      
-      final String? newUrl = await AuthProvider(context: context).updateAvatar(
+      final authProv = AuthProvider(context: context);
+      final String? newUrl = await authProv.updateAvatar(
         File(image.path), 
         u.id,
       );
@@ -222,7 +239,7 @@ class _ProfileState extends State<Profile> {
                                   _editController.text = (u as Artisan).skills.join(", ");
                                 });
                               },
-                              icon: Icon(Icons.edit, color: theme.colorScheme.onSurface.withOpacity(0.5), size: 18),
+                              icon: Icon(Icons.edit, color: theme.colorScheme.onSurface.withValues(alpha: 0.5), size: 18),
                             ),
                         ],
                       ),
@@ -234,7 +251,7 @@ class _ProfileState extends State<Profile> {
                           style: TextStyle(fontFamily: "Saira", color: theme.colorScheme.onSurface),
                           decoration: InputDecoration(
                             hintText: "Skill1, Skill2...",
-                            hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.3)),
+                            hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.3)),
                             border: UnderlineInputBorder(borderSide: BorderSide(color: theme.colorScheme.primary)),
                           ),
                         )
@@ -250,7 +267,7 @@ class _ProfileState extends State<Profile> {
                               ),
                             ),
                             backgroundColor: theme.colorScheme.surface,
-                            side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.3)),
+                            side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.3)),
                             padding: EdgeInsets.zero,
                             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           )).toList(),
@@ -258,6 +275,8 @@ class _ProfileState extends State<Profile> {
                     ],
                     const SizedBox(height: 15),
                     _buildProfileRow(context, "Location", u.location),
+                    const SizedBox(height: 15),
+                    _buildProfileRow(context, "Country", u.country),
                   ],
                 ),
               ),
@@ -306,55 +325,100 @@ class _ProfileState extends State<Profile> {
           Expanded(
             child: isEditing 
               ? (label == "Location" 
-                  ? DropdownButtonFormField<String>(
-                      value: ['Beirut', 'North', 'Tripoli', 'Baalbek', 'South', 'Nabatieh', 'Mountain'].contains(value) ? value : 'Beirut',
-                      dropdownColor: theme.colorScheme.surface,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold, 
-                        fontFamily: "Saira", 
-                        fontSize: 15, 
-                        color: theme.colorScheme.onSurface,
-                      ),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                        border: UnderlineInputBorder(borderSide: BorderSide(color: primaryColor)),
-                      ),
-                      items: <String>[
-                        'Beirut',
-                        'North',
-                        'Tripoli',
-                        'Baalbek',
-                        'South',
-                        'Nabatieh',
-                        'Mountain'
-                      ].map<DropdownMenuItem<String>>((String val) {
-                        return DropdownMenuItem<String>(
-                          value: val,
-                          child: Text(val),
-                        );
-                      }).toList(),
-                      onChanged: (String? newValue) {
-                        if (newValue != null) {
-                          _editController.text = newValue;
-                        }
-                      },
-                    )
-                  : TextField(
-                      controller: _editController,
-                      autofocus: true,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold, 
-                        fontFamily: "Saira", 
-                        fontSize: 15, 
-                        color: theme.colorScheme.onSurface,
-                      ),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                        border: UnderlineInputBorder(borderSide: BorderSide(color: primaryColor)),
-                      ),
-                    ))
+                  ? (LocationData.getCitiesForCountry(u.country) != null
+                      ? DropdownButtonFormField<String>(
+                          initialValue: LocationData.getCitiesForCountry(u.country)!.contains(value)
+                              ? value
+                              : LocationData.getCitiesForCountry(u.country)!.first,
+                          dropdownColor: theme.colorScheme.surface,
+                          menuMaxHeight: 300,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold, 
+                            fontFamily: "Saira", 
+                            fontSize: 15, 
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                            border: UnderlineInputBorder(borderSide: BorderSide(color: primaryColor)),
+                          ),
+                          items: LocationData.getCitiesForCountry(u.country)!
+                              .map<DropdownMenuItem<String>>((String val) {
+                            return DropdownMenuItem<String>(
+                              value: val,
+                              child: Text(val),
+                            );
+                          }).toList(),
+                          onChanged: (String? newValue) {
+                            if (newValue != null) {
+                              setState(() {
+                                _editController.text = newValue;
+                              });
+                            }
+                          },
+                        )
+                      : TextField(
+                          controller: _editController,
+                          autofocus: true,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold, 
+                            fontFamily: "Saira", 
+                            fontSize: 15, 
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: "Enter your city",
+                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                            border: UnderlineInputBorder(borderSide: BorderSide(color: primaryColor)),
+                          ),
+                        ))
+                  : label == "Country"
+                      ? DropdownButtonFormField<String>(
+                          initialValue: LocationData.getCountries().contains(value) ? value : 'Lebanon',
+                          dropdownColor: theme.colorScheme.surface,
+                          menuMaxHeight: 300,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold, 
+                            fontFamily: "Saira", 
+                            fontSize: 15, 
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                            border: UnderlineInputBorder(borderSide: BorderSide(color: primaryColor)),
+                          ),
+                          items: LocationData.getCountries().map<DropdownMenuItem<String>>((String val) {
+                            return DropdownMenuItem<String>(
+                              value: val,
+                              child: Text(val),
+                            );
+                          }).toList(),
+                          onChanged: (String? newValue) {
+                            if (newValue != null) {
+                              setState(() {
+                                _editController.text = newValue;
+                              });
+                            }
+                          },
+                        )
+                      : TextField(
+                          controller: _editController,
+                          autofocus: true,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold, 
+                            fontFamily: "Saira", 
+                            fontSize: 15, 
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                            border: UnderlineInputBorder(borderSide: BorderSide(color: primaryColor)),
+                          ),
+                        ))
               : Text(
                   value, 
                   style: TextStyle(
@@ -372,7 +436,21 @@ class _ProfileState extends State<Profile> {
               } else {
                 setState(() {
                   _editingField = label;
-                  _editController.text = value == "N/A" ? "" : value;
+                  String initialVal = value == "N/A" ? "" : value;
+                  
+                  // Validation for dynamic dropdowns
+                  if (label == "Location") {
+                    final cities = LocationData.getCitiesForCountry(u.country);
+                    if (cities != null && !cities.contains(initialVal)) {
+                      initialVal = cities.first;
+                    }
+                  } else if (label == "Country") {
+                    if (!LocationData.getCountries().contains(initialVal)) {
+                      initialVal = "Lebanon";
+                    }
+                  }
+                  
+                  _editController.text = initialVal;
                 });
               }
             },
@@ -392,7 +470,7 @@ class _ProfileState extends State<Profile> {
                       ),
                     ) 
                   : const Icon(Icons.check_circle, color: Colors.yellow, size: 20))
-              : Icon(Icons.edit, color: theme.colorScheme.onSurface.withOpacity(0.5), size: 18),
+              : Icon(Icons.edit, color: theme.colorScheme.onSurface.withValues(alpha: 0.5), size: 18),
             constraints: const BoxConstraints(),
             padding: const EdgeInsets.all(8),
           ),

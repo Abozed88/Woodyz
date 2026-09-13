@@ -12,12 +12,19 @@ final supabase = sb.Supabase.instance.client;
 
 class ProductsProvider {
   Future<List<Product>> fetchData(int page, int limit, String category,
-      String? query, String? artisanId, {double? minPrice, double? maxPrice, String? location}) async {
+      String? query, String? artisanId, {double? minPrice, double? maxPrice, String? location, String? country, bool includeUnavailable = false}) async {
     try {
       var request = supabase
           .from('products')
-          .select('*, product_images(*), profiles!inner(location)')
-          .neq('availability', 'Unavailable');
+          .select('*, product_images(*), profiles!inner(location, country)');
+
+      if (!includeUnavailable) {
+        request = request.neq('availability', 'Unavailable');
+      }
+
+      if (country != null) {
+        request = request.eq('country', country);
+      }
 
       if (category != "all") {
         request = request.eq('category', category);
@@ -114,6 +121,10 @@ class ProductsProvider {
 
   Future<Product?> addProduct(Product p, File? primaryImage, [List<File>? additionalImages]) async {
     try {
+      // Fetch artisan country first
+      final artisanData = await fetchArtisanData(p.artisanId);
+      p.country = artisanData.country;
+
       final productData = await supabase
           .from('products')
           .insert(p.toJson())

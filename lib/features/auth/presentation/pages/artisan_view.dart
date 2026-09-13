@@ -88,7 +88,7 @@ class ArtisanView extends StatelessWidget {
                       children: artisan.skills.map((skill) => Chip(
                         label: Text(skill, style: const TextStyle(fontSize: 12)),
                         backgroundColor: theme.colorScheme.surface,
-                        side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.3)),
+                        side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.3)),
                       )).toList(),
                     ),
                     const SizedBox(height: 40),
@@ -144,7 +144,7 @@ class ArtisanView extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: theme.colorScheme.surface,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.05)),
+                                border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha: 0.05)),
                               ),
                               child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),

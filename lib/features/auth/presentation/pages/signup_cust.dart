@@ -67,7 +67,7 @@ class _SignupCustState extends State<SignupCust> {
                 ),
                 Positioned.fill(
                   child: Container(
-                    color: Colors.black.withOpacity(0.7),
+                    color: Colors.black.withValues(alpha: 0.7),
                   ),
                 ),
 
@@ -153,7 +153,7 @@ class _SignupCustState extends State<SignupCust> {
                                       child: ClipOval(
                                         child: _image != null
                                             ? Image.file(_image!, fit: BoxFit.cover)
-                                            : Icon(Icons.person, size: 80, color: theme.colorScheme.onSurface.withOpacity(0.2)),
+                                            : Icon(Icons.person, size: 80, color: theme.colorScheme.onSurface.withValues(alpha: 0.2)),
                                       ),
                                     ),
                                     Positioned(

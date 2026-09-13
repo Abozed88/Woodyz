@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:woodyz/core/theme/theme_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/about.dart';
 import 'package:woodyz/features/auth/presentation/pages/help.dart';
-import 'package:woodyz/features/auth/presentation/pages/account&security.dart';
 import 'package:woodyz/features/auth/presentation/pages/privacy_policy.dart';
 
 class SettingsPage extends StatelessWidget {

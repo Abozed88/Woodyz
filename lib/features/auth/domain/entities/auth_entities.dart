@@ -6,6 +6,7 @@ class User {
   String role;
   String? phone;
   String location;
+  String country;
   String? bio;
 
   User({
@@ -16,6 +17,7 @@ class User {
     required this.role,
     this.phone,
     required this.location,
+    this.country = 'Lebanon',
     this.bio,
   });
 
@@ -28,6 +30,7 @@ class User {
       role: json['role'] ?? 'customer',
       phone: json['phone'],
       location: json['location'] ?? '',
+      country: json['country'] ?? 'Lebanon',
       bio: json['bio'],
     );
   }
@@ -41,6 +44,7 @@ class User {
       'role': role,
       'phone': phone,
       'location': location,
+      'country': country,
       'bio': bio,
       // 'address' is excluded here because it might not exist in the profiles table for everyone
     };
@@ -60,6 +64,7 @@ class Customer extends User {
     super.avatarUrl,
     super.phone,
     required super.location,
+    super.country = 'Lebanon',
   }) : super(role: 'customer');
 
   factory Customer.fromProfile(User profile, {String? address}) {
@@ -70,6 +75,7 @@ class Customer extends User {
       avatarUrl: profile.avatarUrl,
       phone: profile.phone,
       location: profile.location,
+      country: profile.country,
     );
   }
 
@@ -93,6 +99,7 @@ class Artisan extends User {
     super.avatarUrl,
     super.phone,
     required super.location,
+    super.country = 'Lebanon',
     super.bio,
     this.skills = const [],
     this.address,
@@ -114,6 +121,7 @@ class Artisan extends User {
       avatarUrl: profile.avatarUrl,
       phone: profile.phone,
       location: profile.location,
+      country: profile.country,
       bio: bio ?? profile.bio,
       skills: skills,
       address: address,

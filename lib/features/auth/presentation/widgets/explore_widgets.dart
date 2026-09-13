@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/features/auth/presentation/pages/homescreen.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/core/utils/location_data.dart';
 
 class SearchCont extends StatelessWidget {
   final TextEditingController searchcontroller;
@@ -29,7 +30,7 @@ class SearchCont extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: isDark ? [] : [
             BoxShadow(
-              color: theme.colorScheme.primary.withOpacity(0.05),
+              color: theme.colorScheme.primary.withValues(alpha: 0.05),
               blurRadius: 20,
               offset: const Offset(0, 10),
             )
@@ -56,10 +57,10 @@ class SearchCont extends StatelessWidget {
                 cursorColor: theme.colorScheme.primary,
                 decoration: InputDecoration(
                   hintText: "Search crafts...",
-                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                  hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
                   prefixIcon: const Icon(Icons.search, color: Colors.white70),
                   contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                  fillColor: Colors.white.withOpacity(0.1),
+                  fillColor: Colors.white.withValues(alpha: 0.1),
                   filled: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(15),
@@ -106,7 +107,7 @@ class Categories extends StatelessWidget {
             end: Alignment.centerRight,
             colors: [
               Colors.transparent,
-              Colors.white.withOpacity(0.1),
+              Colors.white.withValues(alpha: 0.1),
               Colors.white,
               Colors.white,
             ],
@@ -137,11 +138,11 @@ class Categories extends StatelessWidget {
                         color: isDark ? const Color(0xFF2E2E2D) : Colors.white,
                         border: Border.all(
                           width: 1.2,
-                          color: color.withOpacity(0.4),
+                          color: color.withValues(alpha: 0.4),
                         ),
                         boxShadow: isDark ? [] : [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           )
@@ -225,16 +226,30 @@ class FilterDialog extends StatefulWidget {
 
 class _FilterDialogState extends State<FilterDialog> {
   String selectedCategory = "all";
-  String selectedLocation = "Any";
+  late String selectedCountry;
+  late String selectedLocation;
   final TextEditingController _minPriceController = TextEditingController();
   final TextEditingController _maxPriceController = TextEditingController();
 
-  final List<String> locations = ["Any", "Beirut", "Tripoli", "Sidon", "Tyre", "Byblos", "Baalbek", "Zahle"];
+  @override
+  void initState() {
+    super.initState();
+    selectedCountry = widget.u.country;
+    selectedLocation = widget.u.location;
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+
+    final countries = LocationData.getCountries();
+    final cities = ["Any", ...?LocationData.getCitiesForCountry(selectedCountry)];
+
+    // Sync selectedLocation if it's invalid for the new country
+    if (!cities.contains(selectedLocation)) {
+      selectedLocation = "Any";
+    }
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -273,12 +288,27 @@ class _FilterDialogState extends State<FilterDialog> {
               ),
               const SizedBox(height: 24),
 
+              // Country
+              Text("Country", style: _labelStyle(theme)),
+              const SizedBox(height: 12),
+              _dropdownField(
+                value: selectedCountry,
+                items: countries,
+                onChanged: (v) => setState(() {
+                  selectedCountry = v!;
+                  selectedLocation = "Any";
+                }),
+                theme: theme,
+                isDark: isDark,
+              ),
+              const SizedBox(height: 24),
+
               // Location
               Text("Artisan Location", style: _labelStyle(theme)),
               const SizedBox(height: 12),
               _dropdownField(
                 value: selectedLocation,
-                items: locations,
+                items: cities,
                 onChanged: (v) => setState(() => selectedLocation = v!),
                 theme: theme,
                 isDark: isDark,
@@ -312,7 +342,8 @@ class _FilterDialogState extends State<FilterDialog> {
                         builder: (context) => FilteredResults(
                           u: widget.u,
                           category: selectedCategory,
-                          location: selectedLocation,
+                          location: selectedLocation == "Any" ? null : selectedLocation,
+                          country: selectedCountry,
                           minPrice: min,
                           maxPrice: max,
                         ),
@@ -346,7 +377,7 @@ class _FilterDialogState extends State<FilterDialog> {
     fontSize: 16,
     fontWeight: FontWeight.w600,
     fontFamily: "Saira",
-    color: theme.colorScheme.onSurface.withOpacity(0.8),
+    color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
   );
 
   Widget _priceField(String hint, TextEditingController controller, ThemeData theme, bool isDark) {
@@ -356,9 +387,9 @@ class _FilterDialogState extends State<FilterDialog> {
       style: TextStyle(color: theme.colorScheme.onSurface),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4)),
+        hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
         filled: true,
-        fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+        fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.1),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -378,13 +409,14 @@ class _FilterDialogState extends State<FilterDialog> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
+          menuMaxHeight: 300,
           icon: const Icon(Icons.keyboard_arrow_down),
           items: items.map((String item) {
             return DropdownMenuItem<String>(
@@ -409,6 +441,7 @@ class FilteredResults extends StatelessWidget {
   final Customer u;
   final String category;
   final String? location;
+  final String? country;
   final double? minPrice;
   final double? maxPrice;
 
@@ -417,6 +450,7 @@ class FilteredResults extends StatelessWidget {
     required this.u,
     this.category = "all",
     this.location,
+    this.country,
     this.minPrice,
     this.maxPrice,
   });
@@ -435,6 +469,7 @@ class FilteredResults extends StatelessWidget {
         c: u,
         category: category,
         location: location,
+        country: country,
         minPrice: minPrice,
         maxPrice: maxPrice,
       ),

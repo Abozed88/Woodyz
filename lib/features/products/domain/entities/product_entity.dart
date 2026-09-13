@@ -42,6 +42,7 @@ class Product {
   int stock;
   String category;
   String? material;
+  String country;
   bool isAvailable;
   ProductStatus status;
   String? imageUrl; // Primary image URL
@@ -60,6 +61,7 @@ class Product {
     this.stock = 1,
     required this.category,
     this.material,
+    this.country = 'Lebanon',
     this.isAvailable = true,
     this.status = ProductStatus.inStock,
     this.imageUrl,
@@ -77,6 +79,7 @@ class Product {
         price = 0.0,
         stock = 1,
         category = '',
+        country = 'Lebanon',
         isAvailable = true,
         status = ProductStatus.inStock,
         averageRating = 0.0,
@@ -114,6 +117,7 @@ class Product {
       stock: json['stock'] ?? 1,
       category: json['category'] ?? '',
       material: json['material'],
+      country: json['country'] ?? 'Lebanon',
       isAvailable: json['is_available'] ?? true,
       status: ProductStatus.fromDbString(json['availability'] ?? 'In Stock'),
       imageUrl: json['image_url'] ?? primaryImg,
@@ -135,6 +139,7 @@ class Product {
       'stock': stock,
       'category': category,
       'material': material,
+      'country': country,
       'is_available': isAvailable,
       'availability': status.toDbString(),
     };

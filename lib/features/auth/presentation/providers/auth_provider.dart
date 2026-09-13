@@ -210,6 +210,12 @@ class AuthProvider {
         }
       } else if (field == 'location') {
         await supabase.from('profiles').update({'location': value}).eq('id', userId);
+      } else if (field == 'country') {
+        await supabase.from('profiles').update({'country': value}).eq('id', userId);
+        // Also update all artisan's products country if they are an artisan
+        if (role == 'artisan') {
+          await supabase.from('products').update({'country': value}).eq('artisan_id', userId);
+        }
       } else if (field == 'skills' && role == 'artisan') {
         // Assume skills is a comma separated string when editing
         final List<String> skillsList = value.split(',').map((s) => s.trim()).toList();

@@ -42,7 +42,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           Text(
             widget.label!,
             style: TextStyle(
-              color: theme.colorScheme.onSurface.withOpacity(0.7),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
               fontSize: 14,
               fontFamily: "Saira",
               fontWeight: FontWeight.w500,
@@ -69,7 +69,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 ? IconButton(
                     icon: Icon(
                       _obscureText ? Icons.visibility_off : Icons.visibility,
-                      color: theme.colorScheme.primary.withOpacity(0.7),
+                      color: theme.colorScheme.primary.withValues(alpha: 0.7),
                       size: 20,
                     ),
                     onPressed: () {
@@ -87,7 +87,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
 
             if (widget.hint == "password") {
               if (value!.length < 6) return "Password too short (min 6)";
-              if (value!.length > 32) return "Password too long (max 32)";
+              if (value.length > 32) return "Password too long (max 32)";
             }
 
             if (widget.hint == "you@gmail.com") {

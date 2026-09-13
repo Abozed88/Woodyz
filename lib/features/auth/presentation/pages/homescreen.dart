@@ -12,8 +12,9 @@ class Homescreen extends StatefulWidget {
   final double? minPrice;
   final double? maxPrice;
   final String? location;
+  final String? country;
   final PageController? pageController;
-  const Homescreen({super.key,this.c, this.artisan,this.category = "all", this.query, this.minPrice, this.maxPrice, this.location, this.pageController});
+  const Homescreen({super.key,this.c, this.artisan,this.category = "all", this.query, this.minPrice, this.maxPrice, this.location, this.country, this.pageController});
 
   @override
   State<Homescreen> createState() => _HomescreenState();
@@ -51,7 +52,9 @@ class _HomescreenState extends State<Homescreen> {
         page, limit, widget.category, widget.query, widget.artisan?.id,
         minPrice: widget.minPrice,
         maxPrice: widget.maxPrice,
-        location: widget.location);
+        location: widget.location,
+        country: widget.country ?? (widget.c?.country ?? widget.artisan?.country),
+        includeUnavailable: widget.artisan != null);
     if (mounted) {
       if (newItems.isEmpty) {
         setState(() {

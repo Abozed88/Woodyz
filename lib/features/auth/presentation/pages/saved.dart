@@ -66,7 +66,7 @@ class _SavedState extends State<Saved> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
-    return saved.isEmpty ? Center(child: Text("No saved products",style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5), fontFamily: "Saira", fontSize: 20))) :
+    return saved.isEmpty ? Center(child: Text("No saved products",style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.5), fontFamily: "Saira", fontSize: 20))) :
     GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.all(10),
@@ -129,7 +129,7 @@ class _SavedState extends State<Saved> {
                                   color: theme.colorScheme.surface,
                                   child: Icon(
                                     Icons.broken_image,
-                                    color: theme.colorScheme.onSurface.withOpacity(0.3),
+                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
                                     size: 40,
                                   ),
                                 ),
@@ -138,7 +138,7 @@ class _SavedState extends State<Saved> {
                             color: theme.colorScheme.surface,
                             child: Icon(
                               Icons.image,
-                              color: theme.colorScheme.onSurface.withOpacity(0.3),
+                              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
                               size: 40,
                             ),
                           ),

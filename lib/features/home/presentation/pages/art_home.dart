@@ -74,7 +74,7 @@ class _ArthomeState extends State<Arthome> {
         type: BottomNavigationBarType.fixed,
         backgroundColor: theme.colorScheme.surface,
         selectedItemColor: theme.colorScheme.primary,
-        unselectedItemColor: theme.colorScheme.onSurface.withOpacity(0.5),
+        unselectedItemColor: theme.colorScheme.onSurface.withValues(alpha: 0.5),
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
         items: const <BottomNavigationBarItem>[

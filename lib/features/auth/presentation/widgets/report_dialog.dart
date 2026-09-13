@@ -18,13 +18,6 @@ class ReportDialog extends StatefulWidget {
 }
 
 class _ReportDialogState extends State<ReportDialog> {
-  final List<String> _reasons = [
-    "Inappropriate content",
-    "Spam or misleading",
-    "Harassment",
-    "Intellectual property violation",
-    "Other",
-  ];
   String? _selectedReason;
   final TextEditingController _otherReasonController = TextEditingController();
   bool _isSubmitting = false;
@@ -71,6 +64,16 @@ class _ReportDialogState extends State<ReportDialog> {
     }
   }
 
+  Widget ReasonRadio (String reason){
+    final theme = Theme.of(context);
+    return RadioListTile<String>(
+      title: Text(reason, style: const TextStyle(fontSize: 14, fontFamily: "Saira")),
+      value: reason,
+      activeColor: theme.colorScheme.primary,
+      contentPadding: EdgeInsets.zero,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -91,14 +94,20 @@ class _ReportDialogState extends State<ReportDialog> {
               style: TextStyle(fontFamily: "Saira", fontSize: 14),
             ),
             const SizedBox(height: 16),
-            ..._reasons.map((reason) => RadioListTile<String>(
-              title: Text(reason, style: const TextStyle(fontSize: 14, fontFamily: "Saira")),
-              value: reason,
+            RadioGroup(
+              onChanged: (String? value) => setState(() => _selectedReason = value),
               groupValue: _selectedReason,
-              activeColor: theme.colorScheme.primary,
-              contentPadding: EdgeInsets.zero,
-              onChanged: (value) => setState(() => _selectedReason = value),
-            )),
+              child: Column(
+                children: [
+                  ReasonRadio("Inappropriate content"),
+                  ReasonRadio("Spam or misleading"),
+                  ReasonRadio("Harassment"),
+                  ReasonRadio("Intellectual property violation"),
+                  ReasonRadio("Other")
+                ],
+              )
+            ),
+
             if (_selectedReason == "Other") ...[
               const SizedBox(height: 8),
               TextField(

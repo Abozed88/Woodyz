@@ -3,7 +3,6 @@ import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/change_password.dart';
 import 'package:woodyz/features/auth/presentation/pages/login.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 class AccountSecurity extends StatefulWidget {
   const AccountSecurity({super.key});

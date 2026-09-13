@@ -74,7 +74,7 @@ class _SignupArtState extends State<SignupArt> {
                 ),
                 Positioned.fill(
                   child: Container(
-                    color: Colors.black.withOpacity(0.7),
+                    color: Colors.black.withValues(alpha: 0.7),
                   ),
                 ),
 
@@ -163,7 +163,7 @@ class _SignupArtState extends State<SignupArt> {
                                       child: ClipOval(
                                         child: _image != null
                                             ? Image.file(_image!, fit: BoxFit.cover)
-                                            : Icon(Icons.person, size: 80, color: theme.colorScheme.onSurface.withOpacity(0.2)),
+                                            : Icon(Icons.person, size: 80, color: theme.colorScheme.onSurface.withValues(alpha: 0.2)),
                                       ),
                                     ),
                                     Positioned(
@@ -216,7 +216,7 @@ class _SignupArtState extends State<SignupArt> {
                                     Text(
                                       "Your Skills",
                                       style: TextStyle(
-                                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                                         fontSize: 14,
                                         fontFamily: "Saira",
                                         fontWeight: FontWeight.w500,
@@ -245,7 +245,7 @@ class _SignupArtState extends State<SignupArt> {
                                             shape: RoundedRectangleBorder(
                                               borderRadius: BorderRadius.circular(20),
                                               side: BorderSide(
-                                                color: isSelected ? primaryColor : theme.colorScheme.onSurface.withOpacity(0.1),
+                                                color: isSelected ? primaryColor : theme.colorScheme.onSurface.withValues(alpha: 0.1),
                                               ),
                                             ),
                                             onSelected: (bool selected){

@@ -76,117 +76,150 @@ class Products extends StatelessWidget {
               }
             },
             borderRadius: BorderRadius.circular(16),
-            child: Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: isLight ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+            child: Opacity(
+              opacity: item.status == ProductStatus.unavailable ? 0.6 : 1.0,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: isLight ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 2,
+                      offset: const Offset(0, 1),
+                    ),
+                  ] : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    )
+                  ],
+                  border: Border.all(
+                    color: item.status == ProductStatus.unavailable
+                      ? Colors.redAccent.withValues(alpha: 0.5)
+                      : (isLight 
+                        ? theme.colorScheme.onSurface.withValues(alpha: 0.08)
+                        : theme.colorScheme.onSurface.withValues(alpha: 0.05)),
+                    width: item.status == ProductStatus.unavailable ? 2 : 1,
                   ),
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 2,
-                    offset: const Offset(0, 1),
-                  ),
-                ] : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  )
-                ],
-                border: Border.all(
-                  color: isLight 
-                    ? theme.colorScheme.onSurface.withValues(alpha: 0.08)
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.05),
                 ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1, // Keep images square in the grid
-                      child: item.imageUrl != null
-                          ? Image.network(
-                              item.imageUrl!,
-                              fit: BoxFit.cover,
-                              loadingBuilder:
-                                  (context, child, loadingProgress) {
-                                    if (loadingProgress == null) return child;
-                                    return Center(
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        value:
-                                            loadingProgress
-                                                    .expectedTotalBytes !=
-                                                null
-                                            ? loadingProgress
-                                                      .cumulativeBytesLoaded /
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Stack(
+                        children: [
+                          AspectRatio(
+                            aspectRatio: 1, // Keep images square in the grid
+                            child: item.imageUrl != null
+                                ? Image.network(
+                                    item.imageUrl!,
+                                    fit: BoxFit.cover,
+                                    loadingBuilder:
+                                        (context, child, loadingProgress) {
+                                          if (loadingProgress == null) return child;
+                                          return Center(
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              value:
                                                   loadingProgress
-                                                      .expectedTotalBytes!
-                                            : null,
-                                        color: theme.colorScheme.primary,
-                                      ),
-                                    );
-                                  },
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Container(
+                                                          .expectedTotalBytes !=
+                                                      null
+                                                  ? loadingProgress
+                                                            .cumulativeBytesLoaded /
+                                                        loadingProgress
+                                                            .expectedTotalBytes!
+                                                  : null,
+                                              color: theme.colorScheme.primary,
+                                            ),
+                                          );
+                                        },
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        Container(
+                                          color: theme.colorScheme.surface,
+                                          child: Icon(
+                                            Icons.broken_image_outlined,
+                                            color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+                                            size: 32,
+                                          ),
+                                        ),
+                                  )
+                                : Container(
                                     color: theme.colorScheme.surface,
                                     child: Icon(
-                                      Icons.broken_image_outlined,
+                                      Icons.image_outlined,
                                       color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
                                       size: 32,
                                     ),
                                   ),
-                            )
-                          : Container(
-                              color: theme.colorScheme.surface,
-                              child: Icon(
-                                Icons.image_outlined,
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                                size: 32,
+                          ),
+                          if (item.status == ProductStatus.unavailable)
+                            Positioned(
+                              top: 8,
+                              left: 8,
+                              right: 8,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.redAccent.withValues(alpha: 0.9),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Text(
+                                  "HIDDEN FROM CUSTOMERS",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: "Saira",
+                                  ),
+                                ),
                               ),
                             ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              item.title,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurface,
-                                fontFamily: "Saira",
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                height: 1.2,
+                        ],
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                item.title,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurface,
+                                  fontFamily: "Saira",
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.2,
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              "\$${item.price.toStringAsFixed(2)}",
-                              style: TextStyle(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                fontFamily: "Saira",
+                              const SizedBox(height: 4),
+                              Text(
+                                "\$${item.price.toStringAsFixed(2)}",
+                                style: TextStyle(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  fontFamily: "Saira",
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

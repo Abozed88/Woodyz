@@ -25,7 +25,7 @@ class PImage extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: primaryColor.withOpacity(0.2),
+            color: primaryColor.withValues(alpha: 0.2),
             blurRadius: 20,
             spreadRadius: 2,
           )
@@ -54,7 +54,7 @@ class PImage extends StatelessWidget {
                 return Container(
                   color: theme.colorScheme.surface,
                   child: Icon(Icons.broken_image,
-                      color: theme.colorScheme.onSurface.withOpacity(0.2),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
                       size: 40),
                 );
               }
@@ -116,7 +116,7 @@ class Preferences extends StatelessWidget {
           child: ElevatedButton(
             onPressed: () => _showLogoutDialog(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent.withOpacity(0.1),
+              backgroundColor: Colors.redAccent.withValues(alpha: 0.1),
               foregroundColor: Colors.redAccent,
               elevation: 0,
               side: const BorderSide(color: Colors.redAccent, width: 1.5),
@@ -149,7 +149,7 @@ class Preferences extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.05)),
+            border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha: 0.05)),
           ),
           child: Icon(icon, color: theme.colorScheme.primary, size: 22),
         ),
@@ -162,7 +162,7 @@ class Preferences extends StatelessWidget {
             color: theme.colorScheme.onSurface,
           ),
         ),
-        trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withOpacity(0.3)),
+        trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withValues(alpha: 0.3)),
         onTap: onTap,
       ),
     );
@@ -181,12 +181,12 @@ class Preferences extends StatelessWidget {
         ),
         content: Text(
           "Are you sure you want to log out of your account?",
-          style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.8)),
+          style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.8)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("CANCEL", style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6))),
+            child: Text("CANCEL", style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
           ),
           TextButton(
             onPressed: () async {

@@ -23,7 +23,7 @@ class _ChooseCategoryState extends State<ChooseCategory> {
           "Category", 
           style: TextStyle(
             fontSize: 14, 
-            color: theme.colorScheme.onSurface.withOpacity(0.7), 
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             fontFamily: "Saira",
             fontWeight: FontWeight.w500,
           ),
@@ -34,12 +34,13 @@ class _ChooseCategoryState extends State<ChooseCategory> {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.1), width: 1.5),
+            border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha: 0.1), width: 1.5),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: selectedValue,
               isExpanded: true,
+              menuMaxHeight: 300,
               borderRadius: BorderRadius.circular(12),
               dropdownColor: theme.colorScheme.surface,
               icon: Icon(Icons.keyboard_arrow_down, color: primaryColor),
@@ -103,7 +104,7 @@ class _ChooseStatusState extends State<ChooseStatus> {
           "Availability Status",
           style: TextStyle(
             fontSize: 14,
-            color: theme.colorScheme.onSurface.withOpacity(0.7),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             fontFamily: "Saira",
             fontWeight: FontWeight.w500,
           ),
@@ -114,12 +115,13 @@ class _ChooseStatusState extends State<ChooseStatus> {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.1), width: 1.5),
+            border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha: 0.1), width: 1.5),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<ProductStatus>(
               value: selectedValue,
               isExpanded: true,
+              menuMaxHeight: 300,
               borderRadius: BorderRadius.circular(12),
               dropdownColor: theme.colorScheme.surface,
               icon: Icon(Icons.keyboard_arrow_down, color: primaryColor),
@@ -179,7 +181,7 @@ class _NumberIndicatorState extends State<NumberIndicator> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.1)),
+        border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha: 0.1)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -270,7 +272,7 @@ class _StockIndicatorState extends State<StockIndicator> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.onSurface.withOpacity(0.1)),
+        border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha: 0.1)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -371,7 +373,7 @@ class _AvailabilityToggleState extends State<AvailabilityToggle> {
         activeThumbColor: Colors.white,
         activeTrackColor: Colors.green,
         inactiveThumbColor: Colors.white,
-        inactiveTrackColor: theme.colorScheme.onSurface.withOpacity(0.1),
+        inactiveTrackColor: theme.colorScheme.onSurface.withValues(alpha: 0.1),
         onChanged: (bool value) {
           setState(() {
             _isAvailable = value;
