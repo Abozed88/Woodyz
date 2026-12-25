@@ -34,7 +34,7 @@ class AboutPage extends StatelessWidget {
               ),
             ),
             const Text(
-              "Version 1.0.0",
+              "Version 1.0.2",
               style: TextStyle(color: Colors.grey, fontSize: 14),
             ),
             const SizedBox(height: 40),
@@ -53,7 +53,7 @@ class AboutPage extends StatelessWidget {
               showLicensePage(
                 context: context,
                 applicationName: "Woodyz",
-                applicationVersion: "1.0.0",
+                applicationVersion: "1.0.2",
                 applicationIcon: Padding(
                   padding: const EdgeInsets.all(12.0),
                   child: ClipOval(
