@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/pages/login.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
-import 'package:woodyz/features/auth/presentation/pages/account&security.dart';
+import 'package:woodyz/features/auth/presentation/pages/account_and_security.dart';
 import 'package:woodyz/features/auth/presentation/pages/help.dart';
 import 'package:woodyz/features/auth/presentation/pages/about.dart';
 
 class PImage extends StatelessWidget {
-  final String? image_url;
-  const PImage({super.key, this.image_url});
+  final String? imageUrl;
+  const PImage({super.key, this.imageUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +34,10 @@ class PImage extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(70),
-        child: image_url == null || image_url!.isEmpty 
+        child: imageUrl == null || imageUrl!.isEmpty
           ? Image.asset('assets/images/no-profile.jpg', fit: BoxFit.cover) 
           : Image.network(
-              image_url!,
+              imageUrl!,
               fit: BoxFit.cover,
               loadingBuilder: (context, child, loadingProgress) {
                 if (loadingProgress == null) return child;
@@ -50,7 +51,6 @@ class PImage extends StatelessWidget {
                 );
               },
               errorBuilder: (context, error, stackTrace) {
-                print(error);
                 return Container(
                   color: theme.colorScheme.surface,
                   child: Icon(Icons.broken_image,
@@ -170,10 +170,11 @@ class Preferences extends StatelessWidget {
 
   void _showLogoutDialog(BuildContext context) {
     final theme = Theme.of(context);
+    final parentContext = context;
     
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: theme.colorScheme.surface,
         title: Text(
           "Log Out", 
@@ -185,18 +186,38 @@ class Preferences extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text("CANCEL", style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
           ),
           TextButton(
             onPressed: () async {
-              await AuthProvider(context: context).signOut();
-              if (context.mounted) {
-                Navigator.pop(context);
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => const Login()),
-                );
+              final authProv = AuthProvider(context: parentContext);
+              try {
+                final success = await authProv.signOut();
+                if (!parentContext.mounted) return;
+                if (success) {
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  Navigator.pushReplacement(
+                    parentContext,
+                    MaterialPageRoute(builder: (context) => const Login()),
+                  );
+                } else {
+                  showAppMessage(
+                    parentContext,
+                    authProv.lastError ??
+                        'Unable to log out. Please check your connection and try again.',
+                  );
+                }
+              } catch (e) {
+                debugPrint('Log out error: $e');
+                if (parentContext.mounted) {
+                  showAppError(
+                    parentContext,
+                    e,
+                    fallback:
+                        'Unable to log out. Please check your connection and try again.',
+                  );
+                }
               }
             },
             child: const Text("LOG OUT", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),

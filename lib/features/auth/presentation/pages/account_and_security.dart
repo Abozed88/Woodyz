@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
+import 'package:woodyz/core/utils/date_snippet.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/change_password.dart';
 import 'package:woodyz/features/auth/presentation/pages/login.dart';
@@ -14,6 +17,9 @@ class AccountSecurity extends StatefulWidget {
 class _AccountSecurityState extends State<AccountSecurity> {
   bool _twoFactorEnabled = false;
   String? _mfaFactorId;
+  bool _isLoadingSettings = false;
+  bool _isToggling2FA = false;
+  bool _isDeletingAccount = false;
 
   @override
   void initState() {
@@ -22,47 +28,114 @@ class _AccountSecurityState extends State<AccountSecurity> {
   }
 
   Future<void> _loadSettings() async {
+    if (_isLoadingSettings) return;
+    setState(() => _isLoadingSettings = true);
+
     final authProv = AuthProvider(context: context);
-    final factors = await authProv.getMFAFactors();
-    
-    if (mounted) {
+    try {
+      final factors = await authProv.getMFAFactors();
+      if (!mounted) return;
+
       setState(() {
         _twoFactorEnabled = factors.isNotEmpty;
-        if (factors.isNotEmpty) {
-          _mfaFactorId = factors.first.id;
-        }
+        _mfaFactorId =
+            factors.isNotEmpty ? factors.first.id : null;
       });
+    } catch (e) {
+      debugPrint('Load security settings error: $e');
+      if (mounted) {
+        showAppMessage(
+          context,
+          authProv.lastError ??
+              friendlyErrorMessage(
+                e,
+                fallback:
+                    'Unable to load your security settings. Please try again.',
+              ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingSettings = false);
     }
   }
 
   Future<void> _toggle2FA(bool enabled) async {
+    if (_isToggling2FA) return;
+
     if (enabled) {
-      _showMFADialog();
-    } else if (_mfaFactorId != null) {
-      await AuthProvider(context: context).unenrollMFA(_mfaFactorId!);
+      await _showMFADialog();
+      return;
+    }
+
+    final factorId = _mfaFactorId;
+    if (factorId == null) {
+      if (mounted) {
+        showAppMessage(context, 'Two-factor authentication is not active.');
+      }
+      return;
+    }
+
+    setState(() => _isToggling2FA = true);
+    final authProv = AuthProvider(context: context);
+    try {
+      await authProv.unenrollMFA(factorId);
+      if (!mounted) return;
+
       setState(() {
         _twoFactorEnabled = false;
         _mfaFactorId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Two-Factor Authentication disabled.")),
-      );
+      showAppMessage(context, "Two-Factor Authentication disabled.");
+    } catch (e) {
+      debugPrint('Disable 2FA error: $e');
+      if (mounted) {
+        showAppMessage(
+          context,
+          authProv.lastError ??
+              friendlyErrorMessage(
+                e,
+                fallback:
+                    'Unable to disable two-factor authentication. Please try again.',
+              ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isToggling2FA = false);
     }
   }
 
-  void _showMFADialog() async {
+  Future<void> _showMFADialog() async {
     final authProv = AuthProvider(context: context);
-    final res = await authProv.enrollMFA();
+    AuthMFAEnrollResponse? response;
+    try {
+      response = await authProv.enrollMFA();
+    } catch (e) {
+      debugPrint('Enroll MFA error: $e');
+      if (mounted) {
+        showAppMessage(
+          context,
+          authProv.lastError ??
+              friendlyErrorMessage(
+                e,
+                fallback:
+                    'Unable to start two-factor authentication setup. Please try again.',
+              ),
+        );
+      }
+      return;
+    }
+
+    if (!mounted) return;
+
+    final res = response;
     final qrData = res.totp?.uri;
     final factorId = res.id;
     final codeController = TextEditingController();
 
-    if (!mounted) return;
-
-    showDialog(
+    await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => StatefulBuilder(
+      builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
             title: const Text("Setup 2FA", style: TextStyle(fontFamily: "Saira", fontWeight: FontWeight.bold)),
@@ -72,11 +145,21 @@ class _AccountSecurityState extends State<AccountSecurity> {
                 children: [
                   const Text("Scan this QR code with an authenticator app (like Google Authenticator).", style: TextStyle(fontSize: 13)),
                   const SizedBox(height: 20),
-                  SizedBox(
-                    height: 180,
-                    width: 180,
-                    child: QrImageView(data: qrData.toString(), version: QrVersions.auto),
-                  ),
+                  if (qrData != null && qrData.isNotEmpty)
+                    SizedBox(
+                      height: 180,
+                      width: 180,
+                      child: QrImageView(data: qrData, version: QrVersions.auto),
+                    )
+                  else
+                    const Text(
+                      "QR code is unavailable right now. Please cancel and try again.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.redAccent,
+                        fontSize: 13,
+                      ),
+                    ),
                   const SizedBox(height: 20),
                   TextField(
                     controller: codeController,
@@ -90,25 +173,45 @@ class _AccountSecurityState extends State<AccountSecurity> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL")),
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text("CANCEL")),
               ElevatedButton(
                 onPressed: () async {
+                  final code = codeController.text.trim();
+                  if (code.isEmpty) {
+                    showAppMessage(
+                      context,
+                      'Please enter the code from your authenticator app.',
+                    );
+                    return;
+                  }
+
                   try {
-                    await authProv.verifyMFA(factorId, codeController.text.trim());
+                    await authProv.verifyMFA(factorId, code);
                     if (mounted) {
                       setState(() {
                         _twoFactorEnabled = true;
                         _mfaFactorId = factorId;
                       });
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(this.context).showSnackBar(
-                        const SnackBar(content: Text("2FA enabled successfully!")),
+                      if (dialogContext.mounted) {
+                        Navigator.pop(dialogContext);
+                      }
+                      showAppMessage(
+                        this.context,
+                        "2FA enabled successfully!",
                       );
                     }
                   } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Invalid code. Please try again.")),
-                    );
+                    debugPrint('Verify MFA error: $e');
+                    if (dialogContext.mounted) {
+                      showAppMessage(
+                        dialogContext,
+                        authProv.lastError ??
+                            friendlyErrorMessage(
+                              e,
+                              fallback: 'Invalid code. Please try again.',
+                            ),
+                      );
+                    }
                   }
                 },
                 child: const Text("VERIFY"),
@@ -118,6 +221,7 @@ class _AccountSecurityState extends State<AccountSecurity> {
         }
       ),
     );
+    codeController.dispose();
   }
 
   void _showDeleteAccountDialog() {
@@ -125,7 +229,7 @@ class _AccountSecurityState extends State<AccountSecurity> {
     
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: theme.colorScheme.surface,
         title: const Text(
           "Delete Account", 
@@ -137,28 +241,49 @@ class _AccountSecurityState extends State<AccountSecurity> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text("CANCEL", style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
           ),
           ElevatedButton(
             onPressed: () async {
-              final success = await AuthProvider(context: context).deleteAccount();
-              if (mounted) {
-                Navigator.pop(context);
+              if (_isDeletingAccount) return;
+              _isDeletingAccount = true;
+              final authProv = AuthProvider(context: context);
+              try {
+                final success = await authProv.deleteAccount();
+                if (!mounted || !dialogContext.mounted) return;
+                Navigator.pop(dialogContext);
                 if (success) {
+                  final messenger = ScaffoldMessenger.maybeOf(context);
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (context) => const Login()),
                     (route) => false,
                   );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Account deleted successfully.")),
+                  messenger?.showSnackBar(
+                    const SnackBar(
+                      content: Text("Account deleted successfully."),
+                    ),
                   );
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Unable to delete account. Please try again later.")),
+                  showAppMessage(
+                    context,
+                    authProv.lastError ??
+                        "Unable to delete account. Please try again later.",
                   );
                 }
+              } catch (e) {
+                debugPrint('Delete account error: $e');
+                if (mounted) {
+                  showAppError(
+                    context,
+                    e,
+                    fallback:
+                        "Unable to delete account. Please try again later.",
+                  );
+                }
+              } finally {
+                _isDeletingAccount = false;
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
@@ -187,6 +312,11 @@ class _AccountSecurityState extends State<AccountSecurity> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (_isLoadingSettings)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: LinearProgressIndicator(),
+              ),
             _buildSectionTitle("Personal Info"),
             _buildInfoTile(Icons.email_outlined, "Email", user?.email ?? "N/A"),
             _buildInfoTile(Icons.badge_outlined, "User ID", user?.id ?? "N/A"),
@@ -213,7 +343,7 @@ class _AccountSecurityState extends State<AccountSecurity> {
                 icon: Icons.verified_user_outlined,
                 title: "Two-Factor Auth",
                 value: _twoFactorEnabled,
-                onChanged: _toggle2FA,
+                onChanged: _isToggling2FA ? (_) {} : _toggle2FA,
               ),
             ),
 
@@ -231,7 +361,7 @@ class _AccountSecurityState extends State<AccountSecurity> {
             const SizedBox(height: 40),
             Center(
               child: Text(
-                "Last Login: ${user?.lastSignInAt?.substring(0, 16) ?? 'Unknown'}",
+                "Last Login: ${formatDateSnippet(user?.lastSignInAt, length: 16, fallback: 'Unknown')}",
                 style: TextStyle(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                   fontSize: 12,

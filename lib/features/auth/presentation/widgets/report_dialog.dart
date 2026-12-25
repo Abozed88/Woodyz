@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 
 class ReportDialog extends StatefulWidget {
@@ -34,37 +35,55 @@ class _ReportDialogState extends State<ReportDialog> {
         : _selectedReason;
 
     if (reason == null || reason.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please provide a reason for reporting.")),
-      );
+      showAppMessage(context, "Please provide a reason for reporting.");
       return;
     }
 
     setState(() => _isSubmitting = true);
 
-    final success = await ProductsProvider().reportItem(
-      reporterId: widget.reporterId,
-      reportedId: widget.reportedId,
-      type: widget.type,
-      reason: reason,
-    );
+    final provider = ProductsProvider();
+    try {
+      final success = await provider.reportItem(
+        reporterId: widget.reporterId,
+        reportedId: widget.reportedId,
+        type: widget.type,
+        reason: reason,
+      );
 
-    if (mounted) {
-      setState(() => _isSubmitting = false);
+      if (!mounted) return;
       if (success) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Report submitted successfully. Thank you for keeping Woodyz safe.")),
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        final navigator = Navigator.of(context);
+        navigator.pop();
+        messenger?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Report submitted successfully. Thank you for keeping Woodyz safe.",
+            ),
+          ),
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Unable to submit report. Please try again later.")),
+        showAppMessage(
+          context,
+          provider.lastError ??
+              "Unable to submit report. Please try again later.",
         );
       }
+    } catch (e) {
+      debugPrint('Submit report error: $e');
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          fallback: "Unable to submit report. Please try again later.",
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
-  Widget ReasonRadio (String reason){
+  Widget reasonRadio (String reason){
     final theme = Theme.of(context);
     return RadioListTile<String>(
       title: Text(reason, style: const TextStyle(fontSize: 14, fontFamily: "Saira")),
@@ -77,11 +96,14 @@ class _ReportDialogState extends State<ReportDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final typeLabel = widget.type.isEmpty
+        ? 'Item'
+        : '${widget.type[0].toUpperCase()}${widget.type.substring(1)}';
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        "Report ${widget.type[0].toUpperCase()}${widget.type.substring(1)}",
+        "Report $typeLabel",
         style: const TextStyle(fontFamily: "Saira", fontWeight: FontWeight.bold),
       ),
       content: SingleChildScrollView(
@@ -99,11 +121,11 @@ class _ReportDialogState extends State<ReportDialog> {
               groupValue: _selectedReason,
               child: Column(
                 children: [
-                  ReasonRadio("Inappropriate content"),
-                  ReasonRadio("Spam or misleading"),
-                  ReasonRadio("Harassment"),
-                  ReasonRadio("Intellectual property violation"),
-                  ReasonRadio("Other")
+                  reasonRadio("Inappropriate content"),
+                  reasonRadio("Spam or misleading"),
+                  reasonRadio("Harassment"),
+                  reasonRadio("Intellectual property violation"),
+                  reasonRadio("Other")
                 ],
               )
             ),

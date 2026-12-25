@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
@@ -38,17 +39,29 @@ class _SignupArtState extends State<SignupArt> {
   void dispose() {
     _bioController.dispose();
     _addressController.dispose();
+    _instaController.dispose();
     super.dispose();
   }
 
   Future<void> _pickImage() async {
-    final XFile? pickedFile =
-    await _picker.pickImage(source: ImageSource.gallery);
+    try {
+      final XFile? pickedFile =
+          await _picker.pickImage(source: ImageSource.gallery);
 
-    if (pickedFile != null) {
-      setState(() {
-        _image = File(pickedFile.path);
-      });
+      if (pickedFile != null && mounted) {
+        setState(() {
+          _image = File(pickedFile.path);
+        });
+      }
+    } catch (e) {
+      debugPrint('Pick image error: $e');
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          fallback: 'Unable to select an image. Please try again.',
+        );
+      }
     }
   }
 
@@ -317,10 +330,12 @@ class _SignupArtState extends State<SignupArt> {
   }
 
   Future<void> _handleSignup() async {
-    if (_key.currentState!.validate()){
+    if (_isSigningUp) return;
+    if (_key.currentState?.validate() ?? false) {
       if (_selectedSkills.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Select at least one skill to showcase your craft.")),
+        showAppMessage(
+          context,
+          "Select at least one skill to showcase your craft.",
         );
         return;
       }
@@ -344,8 +359,17 @@ class _SignupArtState extends State<SignupArt> {
           artisanData: artisanData,
         );
         
-        if(cx != null && mounted){
+        if (cx != null && mounted) {
           // Navigation is handled in AuthProvider
+        }
+      } catch (e) {
+        debugPrint('Artisan signup error: $e');
+        if (mounted) {
+          showAppError(
+            context,
+            e,
+            fallback: 'Unable to create your account. Please try again.',
+          );
         }
       } finally {
         if (mounted) setState(() => _isSigningUp = false);

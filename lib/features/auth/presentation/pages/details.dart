@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
+import 'package:woodyz/core/utils/date_snippet.dart';
 import 'package:woodyz/features/auth/presentation/widgets/details_widgets.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,9 +14,9 @@ class Details extends StatefulWidget {
   final Artisan a;
   final Customer? u;
   final bool asArtisan;
-  final bool already_saved;
+  final bool alreadySaved;
 
-  const Details({super.key, required this.p, required this.a,required this.u, required this.already_saved, this.asArtisan = false});
+  const Details({super.key, required this.p, required this.a,required this.u, required this.alreadySaved, this.asArtisan = false});
 
   @override
   State<Details> createState() => _DetailsState();
@@ -26,65 +28,174 @@ class _DetailsState extends State<Details> {
   
   List<Review> _reviews = [];
   bool _isLoadingReviews = true;
+  bool _isSubmittingReview = false;
+  bool _isDeleting = false;
+  String? _reviewsError;
   double _userRating = 5.0;
   final TextEditingController _reviewController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _saved = widget.already_saved;
+    _saved = widget.alreadySaved;
     _displayImageUrl = widget.p.imageUrl;
     _loadReviews();
   }
 
+  @override
+  void dispose() {
+    _reviewController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadReviews() async {
-    final reviews = await ProductsProvider().fetchReviews(widget.p.id!);
+    final productId = widget.p.id;
+    if (productId == null) {
+      if (mounted) {
+        setState(() {
+          _isLoadingReviews = false;
+          _reviewsError = 'Unable to load reviews for this product.';
+        });
+      }
+      return;
+    }
+
     if (mounted) {
       setState(() {
-        _reviews = reviews;
-        _isLoadingReviews = false;
+        _isLoadingReviews = true;
+        _reviewsError = null;
       });
+    }
+
+    final provider = ProductsProvider();
+    try {
+      final reviews = await provider.fetchReviews(productId);
+      if (mounted) {
+        setState(() {
+          _reviews = reviews;
+          _isLoadingReviews = false;
+          _reviewsError = null;
+        });
+      }
+    } catch (e) {
+      debugPrint('Load reviews error: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingReviews = false;
+          _reviewsError = provider.lastError ??
+              friendlyErrorMessage(
+                e,
+                fallback: 'Unable to load reviews. Please try again.',
+              );
+        });
+      }
     }
   }
 
   Future<void> _submitReview() async {
-    if (widget.u == null) return;
-    
-    final success = await ProductsProvider().addReview(
-      widget.p.id!,
-      widget.u!.id,
-      _userRating,
-      _reviewController.text.trim(),
-    );
+    if (widget.u == null || _isSubmittingReview) return;
 
-    if (success && mounted) {
-      _reviewController.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Review submitted! Thank you.")),
+    final productId = widget.p.id;
+    if (productId == null) {
+      showAppMessage(
+        context,
+        'Unable to submit a review for this product right now.',
       );
-      _loadReviews();
-      // Optionally refresh product to get new average rating
-      final updatedProduct = await ProductsProvider().fetchProductById(widget.p.id!);
+      return;
+    }
+
+    final reviewText = _reviewController.text.trim();
+    if (reviewText.isEmpty) {
+      showAppMessage(context, 'Please write a review before submitting.');
+      return;
+    }
+
+    setState(() => _isSubmittingReview = true);
+    final provider = ProductsProvider();
+    try {
+      final success = await provider.addReview(
+        productId,
+        widget.u!.id,
+        _userRating,
+        reviewText,
+      );
+
+      if (!mounted) return;
+
+      if (!success) {
+        showAppMessage(
+          context,
+          provider.lastError ??
+              'Unable to submit your review. Please try again.',
+        );
+        return;
+      }
+
+      _reviewController.clear();
+      showAppMessage(context, 'Review submitted! Thank you.');
+      await _loadReviews();
+
+      // Refresh product to get the new average rating
+      final updatedProduct = await provider.fetchProductById(productId);
       if (updatedProduct != null && mounted) {
         setState(() {
           widget.p.averageRating = updatedProduct.averageRating;
           widget.p.ratingCount = updatedProduct.ratingCount;
         });
       }
+    } catch (e) {
+      debugPrint('Submit review error: $e');
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          fallback: 'Unable to submit your review. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmittingReview = false);
     }
   }
 
   Future<void> _deleteProduct() async {
-    final success = await ProductsProvider().deleteProduct(widget.p.id!);
-    if (success && mounted) {
-      Navigator.pop(context, true); // Return true to indicate deletion
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Product deleted successfully")),
-      );
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Unable to delete product. Please try again.")),
-      );
+    if (_isDeleting) return;
+
+    final productId = widget.p.id;
+    if (productId == null) {
+      showAppMessage(context, 'Unable to delete this product right now.');
+      return;
+    }
+
+    setState(() => _isDeleting = true);
+    final provider = ProductsProvider();
+    try {
+      final success = await provider.deleteProduct(productId);
+      if (!mounted) return;
+
+      if (success) {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        Navigator.pop(context, true); // Return true to indicate deletion
+        messenger?.showSnackBar(
+          const SnackBar(content: Text("Product deleted successfully")),
+        );
+      } else {
+        showAppMessage(
+          context,
+          provider.lastError ??
+              'Unable to delete product. Please try again.',
+        );
+      }
+    } catch (e) {
+      debugPrint('Delete product error: $e');
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          fallback: 'Unable to delete product. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
     }
   }
 
@@ -111,12 +222,43 @@ class _DetailsState extends State<Details> {
     );
   }
 
-  Future<void> _launchURL(String username) async {
-    final Uri url = Uri.parse("https://instagram.com/$username");
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    } else {
-      throw "Could not launch $url";
+  Future<void> _launchURL(String? username) async {
+    final value = username?.trim() ?? '';
+    if (value.isEmpty) {
+      showAppMessage(
+        context,
+        "This artisan hasn't shared an Instagram username yet.",
+      );
+      return;
+    }
+
+    final Uri? url = Uri.tryParse(
+      'https://instagram.com/${Uri.encodeComponent(value)}',
+    );
+    if (url == null) {
+      showAppMessage(context, 'Unable to open this Instagram link.');
+      return;
+    }
+
+    try {
+      final canLaunch = await canLaunchUrl(url);
+      if (!mounted) return;
+      if (!canLaunch) {
+        showAppMessage(
+          context,
+          'Unable to open Instagram. Please make sure Instagram or a browser is installed.',
+        );
+        return;
+      }
+      final launched = await launchUrl(url, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        showAppMessage(context, 'Unable to open Instagram. Please try again.');
+      }
+    } catch (e) {
+      debugPrint('Launch URL error: $e');
+      if (mounted) {
+        showAppMessage(context, 'Unable to open Instagram. Please try again.');
+      }
     }
   }
 
@@ -129,6 +271,7 @@ class _DetailsState extends State<Details> {
       children: [
         CircleAvatar(
           radius: 20,
+          onBackgroundImageError: (error, stackTrace) {},
           backgroundImage: review.user?.avatarUrl != null && review.user!.avatarUrl!.isNotEmpty
               ? NetworkImage(review.user!.avatarUrl!)
               : const AssetImage("assets/images/profile.webp") as ImageProvider,
@@ -149,7 +292,7 @@ class _DetailsState extends State<Details> {
                     ),
                   ),
                   Text(
-                    review.createdAt?.substring(0, 10) ?? "",
+                    formatDateSnippet(review.createdAt),
                     style: TextStyle(
                       fontSize: 12,
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
@@ -201,7 +344,7 @@ class _DetailsState extends State<Details> {
                   context,
                   MaterialPageRoute(builder: (context) => EditProduct(p: widget.p)),
                 );
-                if (result == true) {
+                if (result == true && mounted) {
                   setState(() {}); // Refresh UI
                 }
               },
@@ -231,6 +374,15 @@ class _DetailsState extends State<Details> {
               padding: const EdgeInsets.only(right: 12.0),
               child: BouncingIconButton(
                 onPressed: () async {
+                  final productId = widget.p.id;
+                  if (productId == null) {
+                    showAppMessage(
+                      context,
+                      'Unable to update favorites for this product right now.',
+                    );
+                    return;
+                  }
+
                   final ProductsProvider productControl = ProductsProvider();
                   final bool wasSaved = _saved;
 
@@ -241,9 +393,9 @@ class _DetailsState extends State<Details> {
 
                   bool success = false;
                   if (!wasSaved) {
-                    success = await productControl.saveProduct(widget.p.id!, widget.u!.id);
+                    success = await productControl.saveProduct(productId, widget.u!.id);
                     if (success && mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(this.context).showSnackBar(
                         SnackBar(
                           content: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -261,9 +413,9 @@ class _DetailsState extends State<Details> {
                       );
                     }
                   } else {
-                    success = await productControl.unsaveProduct(widget.p.id!, widget.u!.id);
+                    success = await productControl.unsaveProduct(productId, widget.u!.id);
                     if (success && mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(this.context).showSnackBar(
                         SnackBar(
                           content: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -285,8 +437,10 @@ class _DetailsState extends State<Details> {
                     setState(() {
                       _saved = wasSaved;
                     });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Unable to update favorites. Please try again.")),
+                    showAppMessage(
+                      this.context,
+                      productControl.lastError ??
+                          "Unable to update favorites. Please try again.",
                     );
                   }
                 },
@@ -602,6 +756,29 @@ class _DetailsState extends State<Details> {
                             ),
                           ),
                         )
+                      else if (_reviewsError != null)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            child: Column(
+                              children: [
+                                Text(
+                                  _reviewsError!,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                    fontFamily: "Saira",
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextButton(
+                                  onPressed: _isLoadingReviews ? null : _loadReviews,
+                                  child: const Text("TRY AGAIN"),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
                       else if (_reviews.isEmpty)
                         Center(
                           child: Padding(
@@ -685,12 +862,18 @@ class _DetailsState extends State<Details> {
                               const SizedBox(height: 12),
                               widget.asArtisan? SizedBox(height: 20,) :
                               ElevatedButton(
-                                onPressed: _submitReview,
+                                onPressed: _isSubmittingReview ? null : _submitReview,
                                 style: ElevatedButton.styleFrom(
                                   minimumSize: const Size(double.infinity, 50),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
-                                child: const Text("SUBMIT REVIEW"),
+                                child: _isSubmittingReview
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                      )
+                                    : const Text("SUBMIT REVIEW"),
                               ),
                             ],
                           ),
@@ -702,7 +885,7 @@ class _DetailsState extends State<Details> {
                       if (widget.p.updatedAt != null) ...[
                         Center(
                           child: Text(
-                            "Last updated: ${widget.p.updatedAt!.substring(0, 10)}",
+                            "Last updated: ${formatDateSnippet(widget.p.updatedAt)}",
                             style: TextStyle(
                               color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
                               fontSize: 12,
@@ -716,7 +899,7 @@ class _DetailsState extends State<Details> {
                       // Order Button
                       if (!widget.asArtisan) ...[
                         ElevatedButton(
-                          onPressed: () => _launchURL(widget.a.instagram!),
+                          onPressed: () => _launchURL(widget.a.instagram),
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size(double.infinity, 60),
                           ),
@@ -785,6 +968,13 @@ class FullScreenImage extends StatelessWidget {
                       ),
                     );
                   },
+                  errorBuilder: (context, error, stackTrace) => const Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white54,
+                      size: 64,
+                    ),
+                  ),
                 ),
               ),
             ),

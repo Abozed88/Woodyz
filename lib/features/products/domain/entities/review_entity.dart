@@ -1,5 +1,50 @@
 import 'package:woodyz/features/auth/domain/entities/auth_entities.dart';
 
+double _asDouble(Object? value, [double fallback = 0.0]) {
+  if (value is num) return value.toDouble();
+  if (value == null) return fallback;
+  return double.tryParse(value.toString()) ?? fallback;
+}
+
+int _asInt(Object? value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value == null) return fallback;
+  return int.tryParse(value.toString()) ?? fallback;
+}
+
+int? _asNullableInt(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value == null) return null;
+  return int.tryParse(value.toString());
+}
+
+String _asString(Object? value, [String fallback = '']) {
+  if (value == null) return fallback;
+  if (value is String) return value;
+  return value.toString();
+}
+
+String? _asNullableString(Object? value) {
+  if (value == null) return null;
+  if (value is String) return value;
+  return value.toString();
+}
+
+User? _userFromProfiles(Object? rawProfiles) {
+  if (rawProfiles is Map) {
+    return User.fromJson(Map<String, dynamic>.from(rawProfiles));
+  }
+  if (rawProfiles is List && rawProfiles.isNotEmpty) {
+    final first = rawProfiles.first;
+    if (first is Map) {
+      return User.fromJson(Map<String, dynamic>.from(first));
+    }
+  }
+  return null;
+}
+
 class Review {
   final int? id;
   final int productId;
@@ -23,14 +68,14 @@ class Review {
 
   factory Review.fromJson(Map<String, dynamic> json) {
     return Review(
-      id: json['id'],
-      productId: json['product_id'],
-      userId: json['user_id'],
-      rating: (json['rating'] ?? 0.0).toDouble(),
-      review: json['review'] ?? '',
-      createdAt: json['created_at'],
-      updatedAt: json['updated_at'],
-      user: json['profiles'] != null ? User.fromJson(json['profiles']) : null,
+      id: _asNullableInt(json['id']),
+      productId: _asInt(json['product_id']),
+      userId: _asString(json['user_id']),
+      rating: _asDouble(json['rating']),
+      review: _asString(json['review']),
+      createdAt: _asNullableString(json['created_at']),
+      updatedAt: _asNullableString(json['updated_at']),
+      user: _userFromProfiles(json['profiles']),
     );
   }
 

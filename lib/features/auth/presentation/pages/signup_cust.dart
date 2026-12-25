@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/theme/app_theme.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
 import 'package:image_picker/image_picker.dart';
@@ -35,13 +36,24 @@ class _SignupCustState extends State<SignupCust> {
   }
 
   Future<void> _pickImage() async {
-    final XFile? pickedFile =
-    await _picker.pickImage(source: ImageSource.gallery);
+    try {
+      final XFile? pickedFile =
+          await _picker.pickImage(source: ImageSource.gallery);
 
-    if (pickedFile != null) {
-      setState(() {
-        _image = File(pickedFile.path);
-      });
+      if (pickedFile != null && mounted) {
+        setState(() {
+          _image = File(pickedFile.path);
+        });
+      }
+    } catch (e) {
+      debugPrint('Pick image error: $e');
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          fallback: 'Unable to select an image. Please try again.',
+        );
+      }
     }
   }
 
@@ -244,7 +256,8 @@ class _SignupCustState extends State<SignupCust> {
   }
 
   Future<void> _handleSignup() async {
-    if (_key.currentState!.validate()){
+    if (_isSigningUp) return;
+    if (_key.currentState?.validate() ?? false) {
       setState(() => _isSigningUp = true);
       try {
         customer.phone = _phonecontroller.text.trim();
@@ -257,8 +270,17 @@ class _SignupCustState extends State<SignupCust> {
           avatarFile: _image,
         );
         
-        if(cx != null && mounted){
+        if (cx != null && mounted) {
           // Navigation is handled in AuthProvider.navigateBasedOnRole
+        }
+      } catch (e) {
+        debugPrint('Customer signup error: $e');
+        if (mounted) {
+          showAppError(
+            context,
+            e,
+            fallback: 'Unable to create your account. Please try again.',
+          );
         }
       } finally {
         if (mounted) setState(() => _isSigningUp = false);

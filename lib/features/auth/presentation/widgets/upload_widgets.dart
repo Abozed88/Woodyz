@@ -9,7 +9,27 @@ class ChooseCategory extends StatefulWidget {
 }
 
 class _ChooseCategoryState extends State<ChooseCategory> {
+  static const List<String> _categories = [
+    'Furniture',
+    'Decor',
+    'Bedroom',
+    'Bowls',
+    'Kitchenware',
+    'Outdoor',
+    'Art',
+    'Toys',
+    'Others',
+  ];
+
   String? selectedValue;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedValue = _categories.contains(widget.p.category)
+        ? widget.p.category
+        : null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,17 +77,7 @@ class _ChooseCategoryState extends State<ChooseCategory> {
                   });
                 }
               },
-              items: <String>[
-                'Furniture',
-                'Decor',
-                'Bedroom',
-                'Bowls',
-                'Kitchenware',
-                'Outdoor',
-                'Art',
-                'Toys',
-                'Others'
-              ].map<DropdownMenuItem<String>>((String value) {
+              items: _categories.map<DropdownMenuItem<String>>((String value) {
                 return DropdownMenuItem<String>(
                   value: value,
                   child: Text(value, style: const TextStyle(fontFamily: "Saira")),
@@ -91,6 +101,12 @@ class ChooseStatus extends StatefulWidget {
 
 class _ChooseStatusState extends State<ChooseStatus> {
   ProductStatus? selectedValue = ProductStatus.inStock;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedValue = widget.p.status;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,10 +173,10 @@ class NumberIndicator extends StatefulWidget {
   const NumberIndicator({super.key, required this.p});
 
   @override
-  _NumberIndicatorState createState() => _NumberIndicatorState();
+  NumberIndicatorState createState() => NumberIndicatorState();
 }
 
-class _NumberIndicatorState extends State<NumberIndicator> {
+class NumberIndicatorState extends State<NumberIndicator> {
   late double _value;
   late TextEditingController controller;
 
@@ -169,6 +185,12 @@ class _NumberIndicatorState extends State<NumberIndicator> {
     super.initState();
     _value = widget.p.price;
     controller = TextEditingController(text: _value.toString());
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -248,10 +270,10 @@ class StockIndicator extends StatefulWidget {
   const StockIndicator({super.key, required this.p});
 
   @override
-  _StockIndicatorState createState() => _StockIndicatorState();
+  StockIndicatorState createState() => StockIndicatorState();
 }
 
-class _StockIndicatorState extends State<StockIndicator> {
+class StockIndicatorState extends State<StockIndicator> {
   late int _value;
   late TextEditingController controller;
 
@@ -260,6 +282,12 @@ class _StockIndicatorState extends State<StockIndicator> {
     super.initState();
     _value = widget.p.stock;
     controller = TextEditingController(text: _value.toString());
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
   @override

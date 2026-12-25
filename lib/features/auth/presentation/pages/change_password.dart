@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 
@@ -23,25 +24,39 @@ class _ChangePasswordState extends State<ChangePassword> {
   }
 
   Future<void> _handleUpdate() async {
-    if (_key.currentState!.validate()) {
+    if (_isUpdating) return;
+    if (_key.currentState?.validate() ?? false) {
       if (_passController.text != _confirmPassController.text) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Passwords do not match")),
-        );
+        showAppMessage(context, "Passwords do not match");
         return;
       }
 
       setState(() => _isUpdating = true);
+      final authProv = AuthProvider(context: context);
       try {
-        final success = await AuthProvider(context: context).updatePassword(_passController.text.trim());
-        if (success && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Password updated successfully! Please login.")),
+        final success =
+            await authProv.updatePassword(_passController.text.trim());
+        if (!mounted) return;
+        if (success) {
+          showAppMessage(
+            context,
+            "Password updated successfully! Please login.",
           );
           Navigator.pop(context); // Go back to login
-        } else if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Unable to update password. Please try again.")),
+        } else {
+          showAppMessage(
+            context,
+            authProv.lastError ??
+                "Unable to update password. Please try again.",
+          );
+        }
+      } catch (e) {
+        debugPrint('Update password error: $e');
+        if (mounted) {
+          showAppError(
+            context,
+            e,
+            fallback: "Unable to update password. Please try again.",
           );
         }
       } finally {

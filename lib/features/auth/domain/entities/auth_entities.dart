@@ -1,3 +1,21 @@
+String _asString(Object? value, [String fallback = '']) {
+  if (value == null) return fallback;
+  if (value is String) return value;
+  return value.toString();
+}
+
+String? _asNullableString(Object? value) {
+  if (value == null) return null;
+  if (value is String) return value;
+  return value.toString();
+}
+
+double _asDouble(Object? value, [double fallback = 0.0]) {
+  if (value is num) return value.toDouble();
+  if (value == null) return fallback;
+  return double.tryParse(value.toString()) ?? fallback;
+}
+
 class User {
   String id;
   String username;
@@ -23,15 +41,15 @@ class User {
 
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
-      id: json['id'] ?? '',
-      username: json['username'] ?? '',
-      fullName: json['full_name'] ?? '',
-      avatarUrl: json['avatar_url'],
-      role: json['role'] ?? 'customer',
-      phone: json['phone'],
-      location: json['location'] ?? '',
-      country: json['country'] ?? 'Lebanon',
-      bio: json['bio'],
+      id: _asString(json['id']),
+      username: _asString(json['username']),
+      fullName: _asString(json['full_name']),
+      avatarUrl: _asNullableString(json['avatar_url']),
+      role: _asString(json['role'], 'customer'),
+      phone: _asNullableString(json['phone']),
+      location: _asString(json['location']),
+      country: _asString(json['country'], 'Lebanon'),
+      bio: _asNullableString(json['bio']),
     );
   }
 
@@ -132,16 +150,33 @@ class Artisan extends User {
 
   factory Artisan.fromJson(Map<String, dynamic> json) {
     final profile = User.fromJson(json);
-    final artisanData = json['artisans'] != null ? 
-        (json['artisans'] is List ? json['artisans'][0] : json['artisans']) : null;
-    
+
+    Map<String, dynamic>? artisanData;
+    final rawArtisan = json['artisans'];
+    if (rawArtisan is List && rawArtisan.isNotEmpty) {
+      final first = rawArtisan.first;
+      if (first is Map) {
+        artisanData = Map<String, dynamic>.from(first);
+      }
+    } else if (rawArtisan is Map) {
+      artisanData = Map<String, dynamic>.from(rawArtisan);
+    }
+
+    final skills = <String>[];
+    final rawSkills = artisanData?['skills'];
+    if (rawSkills is List) {
+      for (final skill in rawSkills) {
+        if (skill != null) skills.add(skill.toString());
+      }
+    }
+
     return Artisan.fromProfile(
       profile,
-      bio: artisanData?['bio'],
-      skills: artisanData?['skills'] != null ? List<String>.from(artisanData['skills']) : [],
-      address: artisanData?['address'],
-      rating: (artisanData?['rating'] ?? 0.0).toDouble(),
-      instagram: (artisanData?['insta_username'])
+      bio: _asNullableString(artisanData?['bio']),
+      skills: skills,
+      address: _asNullableString(artisanData?['address']),
+      rating: _asDouble(artisanData?['rating']),
+      instagram: _asNullableString(artisanData?['insta_username']),
     );
   }
 

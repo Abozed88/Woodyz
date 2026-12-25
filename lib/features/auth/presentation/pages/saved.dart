@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/details.dart';
@@ -14,6 +15,7 @@ class Saved extends StatefulWidget {
 class _SavedState extends State<Saved> {
   List<Product> saved = [];
   bool isLoading = false;
+  String? _error;
   int page = 0;
   final int limit = 20;
   final ScrollController _scrollController = ScrollController();
@@ -32,25 +34,40 @@ class _SavedState extends State<Saved> {
 
   Future<void> _loadMore() async {
     if (isLoading) return;
-    setState(() => isLoading = true);
+    setState(() {
+      isLoading = true;
+      _error = null;
+    });
 
+    final provider = ProductsProvider();
     try {
-      List<Product> newItems = await ProductsProvider().fetchSaved(page, limit, widget.u.id);
-      if (mounted) {
-        setState(() {
-          page++;
-          // Basic de-duplication
-          for (var newItem in newItems) {
-            if (!saved.any((s) => s.id == newItem.id)) {
-              saved.add(newItem);
-            }
+      List<Product> newItems =
+          await provider.fetchSaved(page, limit, widget.u.id);
+      if (!mounted) return;
+      setState(() {
+        page++;
+        // Basic de-duplication
+        for (var newItem in newItems) {
+          if (!saved.any((s) => s.id == newItem.id)) {
+            saved.add(newItem);
           }
-          isLoading = false;
-        });
-      }
+        }
+        isLoading = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() => isLoading = false);
+      debugPrint('Load saved products error: $e');
+      if (!mounted) return;
+      final message = provider.lastError ??
+          friendlyErrorMessage(
+            e,
+            fallback: 'Unable to load saved products. Please try again.',
+          );
+      setState(() {
+        isLoading = false;
+        _error = message;
+      });
+      if (saved.isNotEmpty) {
+        showAppMessage(context, message);
       }
     }
   }
@@ -65,9 +82,56 @@ class _SavedState extends State<Saved> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
-    return saved.isEmpty ? Center(child: Text("No saved products",style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.5), fontFamily: "Saira", fontSize: 20))) :
-    GridView.builder(
+
+    if (saved.isEmpty) {
+      if (isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (_error != null) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 48,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    fontFamily: "Saira",
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _loadMore,
+                  child: const Text("TRY AGAIN"),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      return Center(
+        child: Text(
+          "No saved products",
+          style: TextStyle(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            fontFamily: "Saira",
+            fontSize: 20,
+          ),
+        ),
+      );
+    }
+
+    return GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.all(10),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -80,13 +144,36 @@ class _SavedState extends State<Saved> {
       itemBuilder: (context, index) {
         final item = saved[index];
         return InkWell(
-          onTap: () async{
-            Artisan artisan = await ProductsProvider().fetchArtisanData(item.artisanId);
-            if (context.mounted) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder:(context) => Details(p: item,a: artisan, u: widget.u, already_saved: true,),),
-              );
+          onTap: () async {
+            final provider = ProductsProvider();
+            try {
+              Artisan artisan =
+                  await provider.fetchArtisanData(item.artisanId);
+              if (context.mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) => Details(
+                            p: item,
+                            a: artisan,
+                            u: widget.u,
+                            alreadySaved: true,
+                          )),
+                );
+              }
+            } catch (e) {
+              debugPrint('Load artisan error: $e');
+              if (context.mounted) {
+                showAppMessage(
+                  context,
+                  provider.lastError ??
+                      friendlyErrorMessage(
+                        e,
+                        fallback:
+                            'Unable to load artisan details. Please try again.',
+                      ),
+                );
+              }
             }
           },
           borderRadius: BorderRadius.circular(8),

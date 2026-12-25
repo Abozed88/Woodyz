@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/pages/details.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
@@ -38,40 +39,57 @@ class Products extends StatelessWidget {
           return InkWell(
             onTap: () async {
               if (u == null) {
-                final tempU = Customer(
-                  username: "",
-                  fullName: "",
-                  location: "",
-                  id: "",
-                );
+                final artisan = a;
+                if (artisan == null) {
+                  showAppMessage(
+                    context,
+                    'Unable to open this product right now. Please try again.',
+                  );
+                  return;
+                }
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => Details(
                       p: item,
-                      a: a as Artisan,
-                      u: tempU,
-                      already_saved: false,
+                      a: artisan,
+                      u: null,
+                      alreadySaved: false,
                       asArtisan: true,
                     ),
                   ),
                 );
               } else {
-                final artisan = await ProductsProvider().fetchArtisanData(
-                  item.artisanId,
-                );
-                if (context.mounted) {
+                final provider = ProductsProvider();
+                try {
+                  final artisan = await provider.fetchArtisanData(
+                    item.artisanId,
+                  );
+                  if (!context.mounted) return;
                   Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) => Details(
                         p: item,
                         a: artisan,
-                        u: u as Customer,
-                        already_saved: false,
+                        u: u,
+                        alreadySaved: false,
                       ),
                     ),
                   );
+                } catch (e) {
+                  debugPrint('Open product details error: $e');
+                  if (context.mounted) {
+                    showAppMessage(
+                      context,
+                      provider.lastError ??
+                          friendlyErrorMessage(
+                            e,
+                            fallback:
+                                'Unable to load artisan details. Please try again.',
+                          ),
+                    );
+                  }
                 }
               }
             },

@@ -2,14 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:woodyz/features/auth/presentation/widgets/explore_widgets.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 
-class Explore extends StatelessWidget {
+class Explore extends StatefulWidget {
   final Customer u;
-  Explore({super.key, required this.u});
+  const Explore({super.key, required this.u});
 
+  @override
+  State<Explore> createState() => _ExploreState();
+}
+
+class _ExploreState extends State<Explore> {
   final TextEditingController _searchcontroller = TextEditingController();
 
   @override
+  void dispose() {
+    _searchcontroller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final u = widget.u;
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

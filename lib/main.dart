@@ -5,13 +5,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:woodyz/app.dart';
 import 'package:woodyz/core/theme/theme_provider.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Supabase.initialize(
-    url: Secrets.supabase_url,
-    publishableKey: Secrets.supabase_anon_key,
-  );
+  try {
+    await Supabase.initialize(
+      url: Secrets.supabaseUrl,
+      publishableKey: Secrets.supabaseAnonKey,
+    );
+  } catch (error, stackTrace) {
+    debugPrint('Supabase initialization failed: $error\n$stackTrace');
+    runApp(const StartupErrorApp());
+    return;
+  }
 
   runApp(
     ChangeNotifierProvider(
@@ -19,4 +25,26 @@ void main() async {
       child: const MyApp(),
     ),
   );
+}
+
+class StartupErrorApp extends StatelessWidget {
+  const StartupErrorApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Unable to start Woodyz.\nPlease check your connection and try again.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

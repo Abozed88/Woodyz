@@ -1,3 +1,35 @@
+double _asDouble(Object? value, [double fallback = 0.0]) {
+  if (value is num) return value.toDouble();
+  if (value == null) return fallback;
+  return double.tryParse(value.toString()) ?? fallback;
+}
+
+int _asInt(Object? value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value == null) return fallback;
+  return int.tryParse(value.toString()) ?? fallback;
+}
+
+int? _asNullableInt(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value == null) return null;
+  return int.tryParse(value.toString());
+}
+
+String _asString(Object? value, [String fallback = '']) {
+  if (value == null) return fallback;
+  if (value is String) return value;
+  return value.toString();
+}
+
+String? _asNullableString(Object? value) {
+  if (value == null) return null;
+  if (value is String) return value;
+  return value.toString();
+}
+
 enum ProductStatus {
   unavailable,
   inStock,
@@ -89,43 +121,56 @@ class Product {
   factory Product.fromJson(Map<String, dynamic> json) {
     // Handling joins from product_images if available
     String? primaryImg;
-    List<String> others = [];
-    
-    if (json['product_images'] != null && (json['product_images'] as List).isNotEmpty) {
-      final List images = json['product_images'] as List;
-      
-      // Look for primary image
-      final primaryItem = images.firstWhere(
-        (img) => img['is_primary'] == true,
-        orElse: () => images[0],
-      );
-      primaryImg = primaryItem['image_url'];
-      
-      // Collect additional images
-      others = images
-          .where((img) => img['image_url'] != primaryImg)
-          .map((img) => img['image_url'] as String)
-          .toList();
+    final List<String> others = [];
+
+    final rawImages = json['product_images'];
+    if (rawImages is List && rawImages.isNotEmpty) {
+      final images =
+          rawImages.whereType<Map>().map((img) => img).toList(growable: false);
+
+      if (images.isNotEmpty) {
+        // Look for primary image
+        Map primaryItem = images.first;
+        for (final img in images) {
+          if (img['is_primary'] == true) {
+            primaryItem = img;
+            break;
+          }
+        }
+        primaryImg = _asNullableString(primaryItem['image_url']);
+
+        // Collect additional images
+        for (final img in images) {
+          final url = _asNullableString(img['image_url']);
+          if (url != null && url.isNotEmpty && url != primaryImg) {
+            others.add(url);
+          }
+        }
+      }
     }
 
+    final rawAvailable = json['is_available'];
+
     return Product(
-      id: json['id'],
-      artisanId: json['artisan_id'] ?? '',
-      title: json['title'] ?? '',
-      description: json['description'] ?? '',
-      price: (json['price'] ?? 0.0).toDouble(),
-      stock: json['stock'] ?? 1,
-      category: json['category'] ?? '',
-      material: json['material'],
-      country: json['country'] ?? 'Lebanon',
-      isAvailable: json['is_available'] ?? true,
-      status: ProductStatus.fromDbString(json['availability'] ?? 'In Stock'),
-      imageUrl: json['image_url'] ?? primaryImg,
+      id: _asNullableInt(json['id']),
+      artisanId: _asString(json['artisan_id']),
+      title: _asString(json['title']),
+      description: _asString(json['description']),
+      price: _asDouble(json['price']),
+      stock: _asInt(json['stock'], 1),
+      category: _asString(json['category']),
+      material: _asNullableString(json['material']),
+      country: _asString(json['country'], 'Lebanon'),
+      isAvailable: rawAvailable is bool ? rawAvailable : true,
+      status: ProductStatus.fromDbString(
+        _asString(json['availability'], 'In Stock'),
+      ),
+      imageUrl: _asNullableString(json['image_url']) ?? primaryImg,
       additionalImages: others,
-      averageRating: (json['average_rating'] ?? 0.0).toDouble(),
-      ratingCount: json['rating_count'] ?? 0,
-      createdAt: json['created_at'],
-      updatedAt: json['updated_at'],
+      averageRating: _asDouble(json['average_rating']),
+      ratingCount: _asInt(json['rating_count']),
+      createdAt: _asNullableString(json['created_at']),
+      updatedAt: _asNullableString(json['updated_at']),
     );
   }
 

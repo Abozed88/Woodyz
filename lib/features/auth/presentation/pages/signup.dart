@@ -37,6 +37,15 @@ class _SignupState extends State<Signup> {
   }
 
   @override
+  void dispose() {
+    _namecontroller.dispose();
+    _emailcontroller.dispose();
+    _passcontroller.dispose();
+    _usernameController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Theme(
       data: AppTheme.darkTheme,
@@ -257,7 +266,7 @@ class _SignupState extends State<Signup> {
   }
 
   void _handleNext() {
-    if (_key.currentState!.validate()) {
+    if (_key.currentState?.validate() ?? false) {
       _user.username = _usernameController.text.trim();
       _user.fullName = _namecontroller.text.trim();
       _user.role = _chosenType == 'cust' ? 'customer' : 'artisan';

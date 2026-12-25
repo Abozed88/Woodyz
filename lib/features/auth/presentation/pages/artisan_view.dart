@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/widgets/profile_widgets.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
@@ -12,19 +13,54 @@ class ArtisanView extends StatelessWidget {
   final Customer? u;
   const ArtisanView({super.key, required this.artisan, required this.items, this.u});
 
-  Future<void> _launchURL(String username) async {
-    final Uri url = Uri.parse("https://instagram.com/$username");
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    } else {
-      throw "Could not launch $url";
+  Future<void> _launchURL(BuildContext context, String? username) async {
+    final value = username?.trim() ?? '';
+    if (value.isEmpty) {
+      showAppMessage(
+        context,
+        "This artisan hasn't shared an Instagram username yet.",
+      );
+      return;
+    }
+
+    final Uri? url = Uri.tryParse(
+      "https://instagram.com/${Uri.encodeComponent(value)}",
+    );
+    if (url == null) {
+      showAppMessage(context, 'Unable to open this Instagram link.');
+      return;
+    }
+
+    try {
+      if (await canLaunchUrl(url)) {
+        final launched =
+            await launchUrl(url, mode: LaunchMode.externalApplication);
+        if (!launched && context.mounted) {
+          showAppMessage(
+            context,
+            'Unable to open Instagram. Please try again.',
+          );
+        }
+      } else if (context.mounted) {
+        showAppMessage(
+          context,
+          'Unable to open Instagram. Please make sure Instagram or a browser is installed.',
+        );
+      }
+    } catch (e) {
+      debugPrint('Launch Instagram error: $e');
+      if (context.mounted) {
+        showAppMessage(
+          context,
+          'Unable to open Instagram. Please try again.',
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scrollController = ScrollController();
     double width = MediaQuery.of(context).size.width;
 
     return Scaffold(
@@ -42,7 +78,7 @@ class ArtisanView extends StatelessWidget {
                       icon: Icon(Icons.arrow_back_ios_new, color: theme.colorScheme.primary, size: 20),
                       onPressed: () => Navigator.pop(context),
                     ),
-                    if (u != null && u!.role == 'customer')
+                    if (u != null && u!.role == 'customer' && u!.id.isNotEmpty)
                       IconButton(
                         icon: const Icon(Icons.report_problem_outlined, color: Colors.redAccent),
                         onPressed: () {
@@ -63,7 +99,7 @@ class ArtisanView extends StatelessWidget {
               Center(
                 child: Column(
                   children: [
-                    PImage(image_url: artisan.avatarUrl),
+                    PImage(imageUrl: artisan.avatarUrl),
                     const SizedBox(height: 10),
                     Text(artisan.fullName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 25)),
                     Text("Artisan", style: TextStyle(color: theme.colorScheme.primary, fontFamily: "Saira")),
@@ -99,7 +135,7 @@ class ArtisanView extends StatelessWidget {
                         child: TextButton.icon(
                           label: const Text("CONTACT VIA INSTAGRAM", style: TextStyle(fontSize: 18, fontFamily: "Saira")), 
                           onPressed: () {
-                            _launchURL(artisan.instagram!);
+                            _launchURL(context, artisan.instagram);
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: theme.colorScheme.primary,
@@ -121,7 +157,6 @@ class ArtisanView extends StatelessWidget {
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      controller: scrollController,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                         maxCrossAxisExtent: 250,
@@ -136,7 +171,7 @@ class ArtisanView extends StatelessWidget {
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder:(context) => Details(p: item,a: artisan, u: u,already_saved: false,),),
+                              MaterialPageRoute(builder:(context) => Details(p: item,a: artisan, u: u,alreadySaved: false,),),
                             );
                           },
                           borderRadius: BorderRadius.circular(8),

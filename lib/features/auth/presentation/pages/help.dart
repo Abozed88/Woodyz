@@ -3,53 +3,79 @@ import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 
 class HelpPage extends StatelessWidget {
   const HelpPage({super.key});
 
-  Future<void> launchSupportEmail() async {
-    // 1. Fetch App Info
-    final PackageInfo packageInfo = await PackageInfo.fromPlatform();
-    final String appVersion = packageInfo.version;
-    final String buildNumber = packageInfo.buildNumber;
+  Future<void> launchSupportEmail(BuildContext context) async {
+    try {
+      // 1. Fetch App Info
+      final PackageInfo packageInfo = await PackageInfo.fromPlatform();
+      final String appVersion = packageInfo.version;
+      final String buildNumber = packageInfo.buildNumber;
 
-    // 2. Fetch Device Info
-    final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
-    String deviceModel = 'Unknown Device';
-    String osVersion = 'Unknown OS';
+      // 2. Fetch Device Info
+      final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
+      String deviceModel = 'Unknown Device';
+      String osVersion = 'Unknown OS';
 
-    if (Platform.isAndroid) {
-      final AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-      deviceModel = "${androidInfo.manufacturer} ${androidInfo.model}";
-      osVersion = "Android ${androidInfo.version.release} (API ${androidInfo.version.sdkInt})";
-    } else if (Platform.isIOS) {
-      final IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
-      deviceModel = iosInfo.utsname.machine;
-      osVersion = "iOS ${iosInfo.systemVersion}";
-    }
+      try {
+        if (Platform.isAndroid) {
+          final AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+          deviceModel = "${androidInfo.manufacturer} ${androidInfo.model}";
+          osVersion =
+              "Android ${androidInfo.version.release} (API ${androidInfo.version.sdkInt})";
+        } else if (Platform.isIOS) {
+          final IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
+          deviceModel = iosInfo.utsname.machine;
+          osVersion = "iOS ${iosInfo.systemVersion}";
+        }
+      } catch (e) {
+        // Device info is optional; continue with the email.
+        debugPrint('Device info error: $e');
+      }
 
-    // 3. Construct the Pre-filled Email
-    final Uri emailLaunchUri = Uri(
-      scheme: 'mailto',
-      path: 'support@yourdomain.com', // Your support email
-      queryParameters: {
-        'subject': '[Woodyz Support] App Feedback & Help',
-        'body': 'Please describe your issue or question below:\n'
-            '[Type here]\n\n'
-            '--------------------------------------------\n'
-            'TECHNICAL DETAILS (Please do not delete)\n'
-            'App Version: $appVersion ($buildNumber)\n'
-            'Device: $deviceModel\n'
-            'OS Version: $osVersion\n'
-            '--------------------------------------------',
-      },
-    );
+      // 3. Construct the Pre-filled Email
+      final Uri emailLaunchUri = Uri(
+        scheme: 'mailto',
+        path: 'woodyzSupport@gmail.com',
+        queryParameters: {
+          'subject': '[Woodyz Support] App Feedback & Help',
+          'body': 'Please describe your issue or question below:\n'
+              '[Type here]\n\n'
+              '--------------------------------------------\n'
+              'TECHNICAL DETAILS (Please do not delete)\n'
+              'App Version: $appVersion ($buildNumber)\n'
+              'Device: $deviceModel\n'
+              'OS Version: $osVersion\n'
+              '--------------------------------------------',
+        },
+      );
 
-    // 4. Launch the email app
-    if (await canLaunchUrl(emailLaunchUri)) {
-      await launchUrl(emailLaunchUri);
-    } else {
-      print('Could not open email client.');
+      // 4. Launch the email app
+      if (await canLaunchUrl(emailLaunchUri)) {
+        final launched = await launchUrl(emailLaunchUri);
+        if (!launched && context.mounted) {
+          showAppMessage(
+            context,
+            'Unable to open your email app. Please email us at woodyzSupport@gmail.com.',
+          );
+        }
+      } else if (context.mounted) {
+        showAppMessage(
+          context,
+          'No email app found. Please set up an email app or contact woodyzSupport@gmail.com.',
+        );
+      }
+    } catch (e) {
+      debugPrint('Launch support email error: $e');
+      if (context.mounted) {
+        showAppMessage(
+          context,
+          'Unable to open your email app right now. Please try again later.',
+        );
+      }
     }
   }
 
@@ -106,7 +132,7 @@ class HelpPage extends StatelessWidget {
               "Email Us",
               "woodyzSupport@gmail.com",
               () {
-                launchSupportEmail();
+                launchSupportEmail(context);
               },
             ),
             const SizedBox(height: 40),

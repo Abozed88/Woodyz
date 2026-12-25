@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 import 'package:woodyz/features/auth/presentation/widgets/upload_widgets.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
@@ -33,28 +34,46 @@ class _EditProductState extends State<EditProduct> {
   }
 
   Future<void> _handleSave() async {
-    if (_key.currentState!.validate()) {
-      setState(() => _isSaving = true);
-      try {
-        widget.p.title = _nameController.text.trim();
-        widget.p.description = _descController.text.trim();
+    if (_isSaving) return;
+    if (!(_key.currentState?.validate() ?? false)) return;
 
-        final success = await ProductsProvider().updateProduct(widget.p);
-        if (success && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Product updated successfully!")),
-          );
-          Navigator.pop(context, true);
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Unable to update product. Please try again.")),
-          );
-        }
-      } finally {
-        if (mounted) setState(() => _isSaving = false);
+    final previousTitle = widget.p.title;
+    final previousDescription = widget.p.description;
+
+    setState(() => _isSaving = true);
+    try {
+      widget.p.title = _nameController.text.trim();
+      widget.p.description = _descController.text.trim();
+
+      final provider = ProductsProvider();
+      final success = await provider.updateProduct(widget.p);
+      if (!mounted) return;
+
+      if (success) {
+        showAppMessage(context, "Product updated successfully!");
+        Navigator.pop(context, true);
+      } else {
+        widget.p.title = previousTitle;
+        widget.p.description = previousDescription;
+        showAppMessage(
+          context,
+          provider.lastError ??
+              "Unable to update product. Please try again.",
+        );
       }
+    } catch (e) {
+      widget.p.title = previousTitle;
+      widget.p.description = previousDescription;
+      debugPrint("Update product error: $e");
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          fallback: "Unable to update product. Please try again.",
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 

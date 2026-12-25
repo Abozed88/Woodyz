@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/widgets/profile_widgets.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/settings.dart';
@@ -32,86 +33,138 @@ class _ProfileState extends State<Profile> {
 
   Future<void> _handleSave(String label) async {
     final newValue = _editController.text.trim();
-    if (newValue.isEmpty && label != "Bio") return; // Allow empty bio
+    if (newValue.isEmpty && label != "Bio") {
+      showAppMessage(context, "Please enter a value for $label.");
+      return;
+    }
 
     setState(() => _isUpdating = true);
-    
-    final success = await AuthProvider(context: context).updateUserField(
-      userId: u.id,
-      role: u.role,
-      label: label,
-      value: newValue,
-    );
 
-    if (success && mounted) {
+    final authProvider = AuthProvider(context: context);
+    try {
+      final success = await authProvider.updateUserField(
+        userId: u.id,
+        role: u.role,
+        label: label,
+        value: newValue,
+      );
+
+      if (!mounted) return;
+
+      if (!success) {
+        setState(() => _isUpdating = false);
+        showAppMessage(
+          context,
+          authProvider.lastError ??
+              "Unable to update $label. Please try again.",
+        );
+        return;
+      }
+
+      String? defaultCity;
+      if (label == "Country") {
+        final cities = LocationData.getCitiesForCountry(newValue);
+        if (cities != null && cities.isNotEmpty && !cities.contains(u.location)) {
+          defaultCity = cities.first;
+        }
+      }
+
+      bool citySynced = true;
+      String? cityError;
+      if (defaultCity != null) {
+        final syncProvider = AuthProvider(context: context);
+        citySynced = await syncProvider.updateUserField(
+          userId: u.id,
+          role: u.role,
+          label: "Location",
+          value: defaultCity,
+        );
+        cityError = syncProvider.lastError;
+      }
+
+      if (!mounted) return;
+
       setState(() {
         if (label == "Phone") u.phone = newValue;
         if (label == "Address") u.address = newValue;
-        if(label == "Instagram") u.instagram = newValue;
+        if (label == "Instagram") u.instagram = newValue;
         if (label == "Bio") u.bio = newValue;
         if (label == "Location") u.location = newValue;
         if (label == "Country") {
           u.country = newValue;
-          // Auto-update location if it's invalid for the new country
-          final cities = LocationData.getCitiesForCountry(newValue);
-          if (cities != null && !cities.contains(u.location)) {
-            final defaultCity = cities.first;
-            u.location = defaultCity;
-            // Sync invalid location to database silently
-            AuthProvider(context: context).updateUserField(
-              userId: u.id,
-              role: u.role,
-              label: "Location",
-              value: defaultCity,
-            );
-          }
+          if (defaultCity != null) u.location = defaultCity;
         }
         if (label == "Skills") {
-          (u as Artisan).skills = newValue.split(',').map((s) => s.trim()).toList();
+          (u as Artisan).skills = newValue
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
         }
         _editingField = null;
         _isUpdating = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("$label updated successfully!")),
-      );
-    } else if (mounted) {
-      setState(() => _isUpdating = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Unable to update $label. Please try again.")),
-      );
+
+      if (!citySynced) {
+        showAppMessage(
+          context,
+          "Country updated, but your city couldn't be updated. ${cityError ?? 'Please set it manually.'}",
+        );
+      } else {
+        showAppMessage(context, "$label updated successfully!");
+      }
+    } catch (e) {
+      debugPrint('Update profile error: $e');
+      if (mounted) {
+        setState(() => _isUpdating = false);
+        showAppError(
+          context,
+          e,
+          fallback: "Unable to update $label. Please try again.",
+        );
+      }
     }
   }
 
   Future<void> _pickAndUploadAvatar() async {
+    if (_isUpdatingAvatar) return;
     try {
       final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-      if (image == null) return;
+      if (image == null || !mounted) return;
 
       setState(() => _isUpdatingAvatar = true);
       final authProv = AuthProvider(context: context);
       final String? newUrl = await authProv.updateAvatar(
-        File(image.path), 
+        File(image.path),
         u.id,
       );
 
-      if (newUrl != null && mounted) {
+      if (!mounted) return;
+
+      if (newUrl != null) {
         setState(() {
           u.avatarUrl = newUrl;
           _isUpdatingAvatar = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Profile image updated successfully!")),
-        );
-      } else if (mounted) {
+        showAppMessage(context, "Profile image updated successfully!");
+      } else {
         setState(() => _isUpdatingAvatar = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Unable to update profile image. Please try again.")),
+        showAppMessage(
+          context,
+          authProv.lastError ??
+              "Unable to update profile image. Please try again.",
         );
       }
     } catch (e) {
-      if (mounted) setState(() => _isUpdatingAvatar = false);
       debugPrint("Pick image error: $e");
+      if (mounted) {
+        setState(() => _isUpdatingAvatar = false);
+        showAppError(
+          context,
+          e,
+          fallback: "Unable to update profile image. Please try again.",
+        );
+      }
     }
   }
 
@@ -135,7 +188,7 @@ class _ProfileState extends State<Profile> {
                     const SizedBox(height: 50,),
                     Stack(
                       children: [
-                        PImage(image_url: u.avatarUrl),
+                        PImage(imageUrl: u.avatarUrl),
                         if (_isUpdatingAvatar)
                           Positioned.fill(
                             child: Container(
@@ -306,6 +359,9 @@ class _ProfileState extends State<Profile> {
     final theme = Theme.of(context);
     final isEditing = _editingField == label;
     final primaryColor = theme.colorScheme.primary;
+    final locationCities = label == "Location"
+        ? LocationData.getCitiesForCountry(u.country)
+        : null;
 
     return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -325,11 +381,11 @@ class _ProfileState extends State<Profile> {
           Expanded(
             child: isEditing 
               ? (label == "Location" 
-                  ? (LocationData.getCitiesForCountry(u.country) != null
+                  ? (locationCities != null && locationCities.isNotEmpty
                       ? DropdownButtonFormField<String>(
-                          initialValue: LocationData.getCitiesForCountry(u.country)!.contains(value)
+                          initialValue: locationCities.contains(value)
                               ? value
-                              : LocationData.getCitiesForCountry(u.country)!.first,
+                              : locationCities.first,
                           dropdownColor: theme.colorScheme.surface,
                           menuMaxHeight: 300,
                           style: TextStyle(
@@ -343,7 +399,7 @@ class _ProfileState extends State<Profile> {
                             contentPadding: const EdgeInsets.symmetric(vertical: 8),
                             border: UnderlineInputBorder(borderSide: BorderSide(color: primaryColor)),
                           ),
-                          items: LocationData.getCitiesForCountry(u.country)!
+                          items: locationCities
                               .map<DropdownMenuItem<String>>((String val) {
                             return DropdownMenuItem<String>(
                               value: val,
@@ -441,7 +497,9 @@ class _ProfileState extends State<Profile> {
                   // Validation for dynamic dropdowns
                   if (label == "Location") {
                     final cities = LocationData.getCitiesForCountry(u.country);
-                    if (cities != null && !cities.contains(initialVal)) {
+                    if (cities != null &&
+                        cities.isNotEmpty &&
+                        !cities.contains(initialVal)) {
                       initialVal = cities.first;
                     }
                   } else if (label == "Country") {

@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide User;
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/theme/app_theme.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
@@ -33,16 +34,21 @@ class _LoginState extends State<Login> {
   }
 
   void _setupAuthListener() {
-    _authSubscription = supabase.auth.onAuthStateChange.listen((data) {
-      if (data.event == AuthChangeEvent.passwordRecovery) {
-        if (mounted) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const ChangePassword()),
-          );
+    _authSubscription = supabase.auth.onAuthStateChange.listen(
+      (data) {
+        if (data.event == AuthChangeEvent.passwordRecovery) {
+          if (mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ChangePassword()),
+            );
+          }
         }
-      }
-    });
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Auth state listener error: $error');
+      },
+    );
   }
 
   Future<void> _checkLoginStatus() async {
@@ -54,13 +60,10 @@ class _LoginState extends State<Login> {
             .select('*, artisans(*)')
             .eq('id', session.user.id)
             .single();
-        
-        debugPrint("Session Restore Raw Data: $profileData");
 
         if (mounted) {
           if (profileData['role'] == 'artisan') {
             final artisan = Artisan.fromJson(profileData);
-            debugPrint("Session Restore Artisan Address: ${artisan.address}");
             AuthProvider(context: context).navigateBasedOnRole(artisan);
           } else {
             final profile = User.fromJson(profileData);
@@ -68,7 +71,15 @@ class _LoginState extends State<Login> {
           }
         }
       } catch (e) {
-        if (mounted) setState(() => _isLoading = false);
+        debugPrint('Session restore error: $e');
+        if (mounted) {
+          setState(() => _isLoading = false);
+          showAppError(
+            context,
+            e,
+            fallback: 'Unable to restore your session. Please log in again.',
+          );
+        }
       }
     } else {
       if (mounted) {
@@ -93,7 +104,7 @@ class _LoginState extends State<Login> {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: theme.colorScheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
@@ -122,7 +133,7 @@ class _LoginState extends State<Login> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(
               "CANCEL",
               style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.5), fontFamily: "Saira"),
@@ -132,24 +143,29 @@ class _LoginState extends State<Login> {
             onPressed: () async {
               final email = _resetEmailController.text.trim();
               if (email.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Enter your email address to reset password.")),
+                showAppMessage(
+                  context,
+                  "Enter your email address to reset password.",
                 );
                 return;
               }
 
-              Navigator.pop(context);
-              
-              final success = await AuthProvider(context: context).resetPassword(email);
+              final authProvider = AuthProvider(context: context);
+              Navigator.pop(dialogContext);
 
-              if (context.mounted) {
+              final success = await authProvider.resetPassword(email);
+
+              if (mounted) {
                 if (success) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Password reset link sent! Check your email.")),
+                  showAppMessage(
+                    context,
+                    "Password reset link sent! Check your email.",
                   );
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Unable to send reset link. Please try again.")),
+                  showAppMessage(
+                    context,
+                    authProvider.lastError ??
+                        "Unable to send reset link. Please try again.",
                   );
                 }
               }
@@ -392,16 +408,25 @@ class _LoginState extends State<Login> {
   }
 
   Future<void> _handleLogin() async {
-    if (_key.currentState!.validate()) {
-      setState(() => _isLoggingIn = true);
-      try {
-        await AuthProvider(context: context).login(
-          email: _emailcontroller.text.trim(),
-          password: _passcontroller.text.trim(),
+    if (!(_key.currentState?.validate() ?? false) || _isLoggingIn) return;
+
+    setState(() => _isLoggingIn = true);
+    try {
+      await AuthProvider(context: context).login(
+        email: _emailcontroller.text.trim(),
+        password: _passcontroller.text.trim(),
+      );
+    } catch (e) {
+      debugPrint('Unexpected login error: $e');
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          fallback: 'Unable to log in. Please check your details and try again.',
         );
-      } finally {
-        if (mounted) setState(() => _isLoggingIn = false);
       }
+    } finally {
+      if (mounted) setState(() => _isLoggingIn = false);
     }
   }
 }

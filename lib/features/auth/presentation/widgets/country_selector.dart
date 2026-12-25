@@ -19,7 +19,12 @@ class _CountrySelectorState extends State<CountrySelector> {
   @override
   void initState() {
     super.initState();
-    selectedValue = widget.user.country.isNotEmpty ? widget.user.country : 'Lebanon';
+    final initialCountry = widget.user.country;
+    selectedValue = _countries.contains(initialCountry)
+        ? initialCountry
+        : (_countries.contains('Lebanon')
+            ? 'Lebanon'
+            : (_countries.isNotEmpty ? _countries.first : null));
   }
 
   @override

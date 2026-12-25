@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 
 class MFAVerifyDialog extends StatefulWidget {
@@ -31,8 +32,8 @@ class _MFAVerifyDialogState extends State<MFAVerifyDialog> {
       _errorMessage = null;
     });
 
+    final authProv = AuthProvider(context: context);
     try {
-      final authProv = AuthProvider(context: context);
       final factors = await authProv.getMFAFactors();
       
       if (factors.isEmpty) {
@@ -46,10 +47,15 @@ class _MFAVerifyDialogState extends State<MFAVerifyDialog> {
         Navigator.pop(context, true);
       }
     } catch (e) {
+      debugPrint('MFA verification error: $e');
       if (mounted) {
         setState(() {
           _isVerifying = false;
-          _errorMessage = "Invalid code. Please try again.";
+          _errorMessage = authProv.lastError ??
+              friendlyErrorMessage(
+                e,
+                fallback: "Invalid code. Please try again.",
+              );
         });
       }
     }

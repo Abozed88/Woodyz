@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/widgets/home_widgets.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
@@ -25,6 +26,7 @@ class _HomescreenState extends State<Homescreen> {
   bool isLoading = false;
   bool continueLoading = true;
   bool noProducts = false;
+  String? _error;
   int timesLoaded = 0;
   int page = 0;
   final int limit = 20;
@@ -46,21 +48,26 @@ class _HomescreenState extends State<Homescreen> {
 
   Future<void> _loadMore() async {
     if (isLoading) return;
-    setState(() => isLoading = true);
+    setState(() {
+      isLoading = true;
+      if (items.isEmpty) _error = null;
+    });
 
-    List<Product> newItems = await ProductsProvider().fetchData(
-        page, limit, widget.category, widget.query, widget.artisan?.id,
-        minPrice: widget.minPrice,
-        maxPrice: widget.maxPrice,
-        location: widget.location,
-        country: widget.country ?? (widget.c?.country ?? widget.artisan?.country),
-        includeUnavailable: widget.artisan != null);
-    if (mounted) {
+    final provider = ProductsProvider();
+    try {
+      List<Product> newItems = await provider.fetchData(
+          page, limit, widget.category, widget.query, widget.artisan?.id,
+          minPrice: widget.minPrice,
+          maxPrice: widget.maxPrice,
+          location: widget.location,
+          country: widget.country ?? (widget.c?.country ?? widget.artisan?.country),
+          includeUnavailable: widget.artisan != null);
+      if (!mounted) return;
       if (newItems.isEmpty) {
         setState(() {
           continueLoading = false;
           isLoading = false;
-          if(timesLoaded == 1){
+          if (page == 0 && items.isEmpty) {
             noProducts = true;
           }
         });
@@ -70,7 +77,23 @@ class _HomescreenState extends State<Homescreen> {
         page++;
         items.addAll(newItems);
         isLoading = false;
+        _error = null;
       });
+    } catch (e) {
+      debugPrint('Load products error: $e');
+      if (!mounted) return;
+      final message = provider.lastError ??
+          friendlyErrorMessage(
+            e,
+            fallback: 'Unable to load products. Please try again.',
+          );
+      setState(() {
+        isLoading = false;
+        if (items.isEmpty) _error = message;
+      });
+      if (items.isNotEmpty) {
+        showAppMessage(context, message);
+      }
     }
   }
 
@@ -82,6 +105,47 @@ class _HomescreenState extends State<Homescreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_error != null && items.isEmpty) {
+      final theme = Theme.of(context);
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.cloud_off_outlined,
+                size: 56,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  fontSize: 16,
+                  fontFamily: "Saira",
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _error = null;
+                    noProducts = false;
+                    continueLoading = true;
+                  });
+                  _loadMore();
+                },
+                child: const Text("TRY AGAIN"),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return !noProducts ?
       Column(
       children: [

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/widgets/upload_widgets.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:image_picker/image_picker.dart';
@@ -26,34 +27,54 @@ class _UploadState extends State<Upload> {
   final ImagePicker _picker = ImagePicker();
   bool _isUploading = false;
 
-  Future<void> _pickImage() async {
-    final XFile? pickedFile =
-    await _picker.pickImage(source: ImageSource.gallery);
+  @override
+  void dispose() {
+    _namecontroller.dispose();
+    _desccontroller.dispose();
+    super.dispose();
+  }
 
-    if (pickedFile != null) {
-      setState(() {
-        _image = File(pickedFile.path);
-      });
+  Future<void> _pickImage() async {
+    try {
+      final XFile? pickedFile =
+          await _picker.pickImage(source: ImageSource.gallery);
+
+      if (pickedFile != null && mounted) {
+        setState(() {
+          _image = File(pickedFile.path);
+        });
+      }
+    } catch (e) {
+      debugPrint('Pick image error: $e');
+      if (mounted) {
+        showAppError(context, e,
+            fallback: 'Unable to select an image. Please try again.');
+      }
     }
   }
 
   Future<void> _pickAdditionalImages() async {
     if (_additionalImages.length >= 5) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("You can add up to 5 additional images")),
-      );
+      showAppMessage(context, "You can add up to 5 additional images");
       return;
     }
 
-    final List<XFile> pickedFiles = await _picker.pickMultiImage();
-    
-    if (pickedFiles.isNotEmpty) {
-      setState(() {
-        int spaceLeft = 5 - _additionalImages.length;
-        _additionalImages.addAll(
-          pickedFiles.take(spaceLeft).map((file) => File(file.path))
-        );
-      });
+    try {
+      final List<XFile> pickedFiles = await _picker.pickMultiImage();
+
+      if (pickedFiles.isNotEmpty && mounted) {
+        setState(() {
+          int spaceLeft = 5 - _additionalImages.length;
+          _additionalImages.addAll(
+              pickedFiles.take(spaceLeft).map((file) => File(file.path)));
+        });
+      }
+    } catch (e) {
+      debugPrint('Pick additional images error: $e');
+      if (mounted) {
+        showAppError(context, e,
+            fallback: 'Unable to select images. Please try again.');
+      }
     }
   }
 
@@ -297,59 +318,66 @@ class _UploadState extends State<Upload> {
   }
 
   Future<void> _handleUpload() async {
-    if (_key.currentState!.validate()) {
-      if (_image == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Select a product image to continue.")),
-        );
-        return;
-      }
+    if (_isUploading) return;
+    if (!(_key.currentState?.validate() ?? false)) return;
+    if (_image == null) {
+      showAppMessage(context, "Select a product image to continue.");
+      return;
+    }
+    if (p.category.trim().isEmpty) {
+      showAppMessage(context, "Select a category to continue.");
+      return;
+    }
 
+    setState(() => _isUploading = true);
+
+    try {
       final authProv = AuthProvider(context: context);
       final bool mfaEnabled = await authProv.isMFAEnabled();
 
-      if (mfaEnabled && mounted) {
+      if (!mounted) return;
+
+      if (mfaEnabled) {
         final verified = await showDialog<bool>(
           context: context,
           barrierDismissible: false,
           builder: (context) => const MFAVerifyDialog(),
         );
 
-        if (verified != true) return; // User cancelled or failed verification
+        if (verified != true || !mounted) return; // User cancelled or failed verification
       }
 
-      if (!mounted) return;
       setState(() => _isUploading = true);
-      try {
-        p.title = _namecontroller.text.trim();
-        p.description = _desccontroller.text.trim();
-        p.artisanId = widget.artisan.id;
-        
-        final newProduct = await ProductsProvider().addProduct(p, _image, _additionalImages);
-        if(newProduct != null && mounted){
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Row(
-              children: [
-                const Text("Product uploaded successfully!"),
-                Lottie.asset(
-                  'assets/animations/Check Mark - Success.json',
-                  key: const ValueKey('upload_success_lottie'),
-                  height: 30, // Added explicit height for stability
-                )
-              ],
-            )),
-          );
-          reset();
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Unable to upload product. Please try again.")),
-          );
-        }
-      } finally {
-        if (mounted) setState(() => _isUploading = false);
+      p.title = _namecontroller.text.trim();
+      p.description = _desccontroller.text.trim();
+      p.artisanId = widget.artisan.id;
+
+      final provider = ProductsProvider();
+      final newProduct =
+          await provider.addProduct(p, _image, _additionalImages);
+      if (!mounted) return;
+
+      if (newProduct != null) {
+        showAppMessage(context, "Product uploaded successfully!");
+        reset();
+      } else {
+        showAppMessage(
+          context,
+          provider.lastError ??
+              "Unable to upload product. Please try again.",
+        );
       }
+    } catch (e) {
+      debugPrint("Upload product error: $e");
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          fallback: "Unable to upload product. Please try again.",
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
     }
   }
 }

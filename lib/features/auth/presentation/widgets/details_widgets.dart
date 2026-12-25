@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
+import 'package:woodyz/core/utils/date_snippet.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/artisan_view.dart';
@@ -42,7 +44,7 @@ class Widget1 extends StatelessWidget {
             _buildInfoBox(
               context,
               label: "Listed On",
-              value: p.createdAt?.substring(0, 10) ?? "N/A",
+              value: formatDateSnippet(p.createdAt, fallback: "N/A"),
               icon: Icons.calendar_today_outlined,
             ),
           ],
@@ -136,14 +138,31 @@ class Widget2 extends StatelessWidget {
       ),
       child: InkWell(
         onTap: () async {
-          List<Product> newItems = await ProductsProvider().fetchData(0, 100, "all", null, artisan.id);
-          if (context.mounted) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ArtisanView(artisan: artisan, items: newItems, u: u,),
-              ),
-            );
+          final provider = ProductsProvider();
+          try {
+            List<Product> newItems =
+                await provider.fetchData(0, 100, "all", null, artisan.id);
+            if (context.mounted) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      ArtisanView(artisan: artisan, items: newItems, u: u),
+                ),
+              );
+            }
+          } catch (e) {
+            debugPrint('Open artisan view error: $e');
+            if (context.mounted) {
+              showAppMessage(
+                context,
+                provider.lastError ??
+                    friendlyErrorMessage(
+                      e,
+                      fallback: 'Unable to load artisan products. Please try again.',
+                    ),
+              );
+            }
           }
         },
         borderRadius: BorderRadius.circular(16),
@@ -161,7 +180,14 @@ class Widget2 extends StatelessWidget {
                 padding: const EdgeInsets.all(3),
                 child: ClipOval(
                   child: artisan.avatarUrl != null && artisan.avatarUrl!.isNotEmpty
-                      ? Image.network(artisan.avatarUrl!, fit: BoxFit.cover)
+                      ? Image.network(
+                          artisan.avatarUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Image.asset(
+                            "assets/images/profile.webp",
+                            fit: BoxFit.cover,
+                          ),
+                        )
                       : Image.asset("assets/images/profile.webp", fit: BoxFit.cover),
                 ),
               ),

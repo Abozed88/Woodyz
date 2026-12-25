@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'dart:io';
 
+import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/domain/entities/auth_entities.dart';
 export 'package:woodyz/features/auth/domain/entities/auth_entities.dart';
 import 'package:woodyz/features/home/presentation/pages/art_home.dart';
@@ -11,8 +12,12 @@ final supabase = sb.Supabase.instance.client;
 
 class AuthProvider {
   final BuildContext context;
+  String? _lastError;
 
   AuthProvider({required this.context});
+
+  /// Friendly message describing the most recent failure, if any.
+  String? get lastError => _lastError;
 
   void navigateBasedOnRole(User profile, {Map<String, dynamic>? extraData}) {
     if (profile.role == 'customer') {
@@ -38,51 +43,59 @@ class AuthProvider {
     }
   }
 
-  Future<void> login({
+  Future<bool> login({
     required String email,
     required String password,
   }) async {
+    _lastError = null;
     try {
       final response = await supabase.auth.signInWithPassword(
         email: email,
         password: password,
       );
 
-      if (response.user != null) {
-        final profileData = await supabase
-            .from('profiles')
-            .select('*, artisans(*)')
-            .eq('id', response.user!.id)
-            .single();
-        
-        debugPrint("Raw Login Data: $profileData");
+      final user = response.user;
+      if (user == null) {
+        _lastError =
+            'Unable to log in. Please check your email and password and try again.';
+        if (context.mounted) showAppMessage(context, _lastError!);
+        return false;
+      }
 
-        if (profileData['role'] == 'artisan') {
-          final artisan = Artisan.fromJson(profileData);
-          debugPrint("Mapped Artisan Address: ${artisan.address}");
-          if (context.mounted) {
-            navigateBasedOnRole(artisan);
-          }
-        } else {
-          final profile = User.fromJson(profileData);
-          if (context.mounted) {
-            navigateBasedOnRole(profile);
-          }
-        }
+      final profileData = await supabase
+          .from('profiles')
+          .select('*, artisans(*)')
+          .eq('id', user.id)
+          .single();
+
+      if (!context.mounted) return true;
+
+      if (profileData['role'] == 'artisan') {
+        final artisan = Artisan.fromJson(profileData);
+        navigateBasedOnRole(artisan);
+      } else {
+        final profile = User.fromJson(profileData);
+        navigateBasedOnRole(profile);
       }
+      return true;
     } catch (e) {
-      debugPrint("Login error: $e");
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Unable to log in. Please check your credentials and try again.")),
-        );
-      }
+      debugPrint('Login error: $e');
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback:
+            'Unable to log in. Please check your email and password and try again.',
+      );
+      if (context.mounted) showAppMessage(context, _lastError!);
+      return false;
     }
   }
 
   Future<String> uploadAvatar(File image, String userId) async {
     try {
-      final fileExt = image.path.split('.').last.toLowerCase();
+      final path = image.path;
+      final fileExt = path.contains('.')
+          ? path.split('.').last.toLowerCase()
+          : 'jpg';
       final fileName = '${DateTime.now().millisecondsSinceEpoch}.$fileExt';
       final filePath = fileName;
 
@@ -102,8 +115,12 @@ class AuthProvider {
           supabase.storage.from('avatars').getPublicUrl(filePath);
       return publicUrl;
     } catch (e) {
-      debugPrint("Upload error: $e");
-      rethrow;
+      debugPrint('Upload error: $e');
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to upload your image. Please try again.',
+      );
+      throw UserFacingException(_lastError!, cause: e);
     }
   }
 
@@ -130,58 +147,74 @@ class AuthProvider {
     File? avatarFile,
     Map<String, dynamic>? artisanData,
   }) async {
+    _lastError = null;
     try {
       final authResponse = await supabase.auth.signUp(
         email: email,
         password: password,
       );
 
-      if (authResponse.user != null) {
-        String? avatarUrl;
-        if (avatarFile != null) {
-          avatarUrl = await uploadAvatar(avatarFile, authResponse.user!.id);
-        }
-
-        final newUser = profileData;
-        newUser.id = authResponse.user!.id;
-        newUser.avatarUrl = avatarUrl;
-
-        // Insert into profiles
-        await supabase.from('profiles').insert(newUser.toProfileJson());
-
-        // If artisan, insert into artisans table
-        if (newUser.role == 'artisan' && artisanData != null) {
-          final fullArtisanData = {
-            ...artisanData,
-            'id': newUser.id,
-          };
-          await supabase.from('artisans').insert(fullArtisanData);
-          
-          if (context.mounted) {
-            navigateBasedOnRole(newUser, extraData: fullArtisanData);
-          }
-        } else {
-          if (context.mounted) {
-            navigateBasedOnRole(newUser);
-          }
-        }
-        
-        return newUser;
+      final authUser = authResponse.user;
+      if (authUser == null) {
+        _lastError = 'Unable to create your account. Please try again later.';
+        if (context.mounted) showAppMessage(context, _lastError!);
+        return null;
       }
-      return null;
+
+      String? avatarUrl;
+      if (avatarFile != null) {
+        avatarUrl = await uploadAvatar(avatarFile, authUser.id);
+      }
+
+      final newUser = profileData;
+      newUser.id = authUser.id;
+      newUser.avatarUrl = avatarUrl;
+
+      // Insert into profiles
+      await supabase.from('profiles').insert(newUser.toProfileJson());
+
+      // If artisan, insert into artisans table
+      if (newUser.role == 'artisan' && artisanData != null) {
+        final fullArtisanData = {
+          ...artisanData,
+          'id': newUser.id,
+        };
+        await supabase.from('artisans').insert(fullArtisanData);
+
+        if (context.mounted) {
+          navigateBasedOnRole(newUser, extraData: fullArtisanData);
+        }
+      } else {
+        if (context.mounted) {
+          navigateBasedOnRole(newUser);
+        }
+      }
+
+      return newUser;
     } catch (e) {
-      debugPrint("Signup error: $e");
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Unable to sign up. Please try again later.")),
-        );
-      }
+      debugPrint('Signup error: $e');
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to sign up. Please try again later.',
+      );
+      if (context.mounted) showAppMessage(context, _lastError!);
       return null;
     }
   }
 
-  Future<void> signOut() async {
-    await supabase.auth.signOut();
+  Future<bool> signOut() async {
+    _lastError = null;
+    try {
+      await supabase.auth.signOut();
+      return true;
+    } catch (e) {
+      debugPrint('Sign out error: $e');
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to log out. Please check your connection and try again.',
+      );
+      return false;
+    }
   }
 
   Future<bool> updateUserField({
@@ -190,9 +223,10 @@ class AuthProvider {
     required String label,
     required String value,
   }) async {
+    _lastError = null;
     try {
       final String field = label.toLowerCase();
-      
+
       // Determine columns and tables based on label
       if (field == 'phone') {
         await supabase.from('profiles').update({'phone': value}).eq('id', userId);
@@ -223,16 +257,22 @@ class AuthProvider {
       } else if (field == 'instagram') {
         await supabase.from('artisans').update({'insta_username': value}).eq('id', userId);
       } else {
+        _lastError = 'This profile field cannot be updated.';
         return false;
       }
       return true;
     } catch (e) {
       debugPrint("Update error: $e");
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to update $label. Please try again.',
+      );
       return false;
     }
   }
 
   Future<String?> updateAvatar(File image, String userId) async {
+    _lastError = null;
     try {
       // 1. Get current avatar URL to delete later
       final profile = await supabase
@@ -240,16 +280,16 @@ class AuthProvider {
           .select('avatar_url')
           .eq('id', userId)
           .single();
-      
+
       final String? oldUrl = profile['avatar_url'];
 
       // 2. Upload new avatar
       final url = await uploadAvatar(image, userId);
-      
+
       if (url.isNotEmpty) {
         // 3. Update profile with new URL
         await supabase.from('profiles').update({'avatar_url': url}).eq('id', userId);
-        
+
         // 4. Delete old avatar from storage if it exists
         if (oldUrl != null && oldUrl.isNotEmpty) {
           try {
@@ -267,17 +307,23 @@ class AuthProvider {
             // Don't rethrow, the update was successful
           }
         }
-        
+
         return url;
       }
+      _lastError = 'Unable to update profile image. Please try again.';
       return null;
     } catch (e) {
       debugPrint("Update avatar error: $e");
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to update profile image. Please try again.',
+      );
       return null;
     }
   }
 
   Future<bool> resetPassword(String email) async {
+    _lastError = null;
     try {
       await supabase.auth.resetPasswordForEmail(
         email,
@@ -286,51 +332,107 @@ class AuthProvider {
       return true;
     } catch (e) {
       debugPrint("Reset password error: $e");
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to send the password reset link. Please try again.',
+      );
       return false;
     }
   }
 
   Future<bool> updatePassword(String newPassword) async {
+    _lastError = null;
     try {
       await supabase.auth.updateUser(sb.UserAttributes(password: newPassword));
       return true;
     } catch (e) {
       debugPrint("Update password error: $e");
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to update your password. Please try again.',
+      );
       return false;
     }
   }
 
   // --- Account Deletion ---
   Future<bool> deleteAccount() async {
+    _lastError = null;
     try {
       await supabase.rpc('delete_user');
       await signOut();
       return true;
     } catch (e) {
       debugPrint("Delete account error: $e");
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to delete your account. Please try again later.',
+      );
       return false;
     }
   }
 
   // --- MFA (2FA) Support ---
   Future<sb.AuthMFAEnrollResponse> enrollMFA() async {
-    return await supabase.auth.mfa.enroll(factorType: sb.FactorType.totp);
+    _lastError = null;
+    try {
+      return await supabase.auth.mfa.enroll(factorType: sb.FactorType.totp);
+    } catch (e) {
+      debugPrint('Enroll MFA error: $e');
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to start two-factor authentication setup. Please try again.',
+      );
+      throw UserFacingException(_lastError!, cause: e);
+    }
   }
 
   Future<void> verifyMFA(String factorId, String code) async {
-    await supabase.auth.mfa.challengeAndVerify(
-      factorId: factorId,
-      code: code,
-    );
+    _lastError = null;
+    try {
+      await supabase.auth.mfa.challengeAndVerify(
+        factorId: factorId,
+        code: code,
+      );
+    } catch (e) {
+      debugPrint('Verify MFA error: $e');
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to verify the code. Please try again.',
+      );
+      throw UserFacingException(_lastError!, cause: e);
+    }
   }
 
   Future<void> unenrollMFA(String factorId) async {
-    await supabase.auth.mfa.unenroll(factorId);
+    _lastError = null;
+    try {
+      await supabase.auth.mfa.unenroll(factorId);
+    } catch (e) {
+      debugPrint('Unenroll MFA error: $e');
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to turn off two-factor authentication. Please try again.',
+      );
+      throw UserFacingException(_lastError!, cause: e);
+    }
   }
 
   Future<List<sb.Factor>> getMFAFactors() async {
-    final res = await supabase.auth.mfa.listFactors();
-    return res.all;
+    _lastError = null;
+    try {
+      final res = await supabase.auth.mfa.listFactors();
+      return res.all
+          .where((factor) => factor.status == sb.FactorStatus.verified)
+          .toList();
+    } catch (e) {
+      debugPrint('Load MFA factors error: $e');
+      _lastError = friendlyErrorMessage(
+        e,
+        fallback: 'Unable to load your security settings. Please try again.',
+      );
+      throw UserFacingException(_lastError!, cause: e);
+    }
   }
 
   Future<bool> isMFAEnabled() async {

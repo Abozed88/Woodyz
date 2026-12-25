@@ -13,12 +13,14 @@
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:label="woodyz"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
-            android:name=".MainActivity"
+            android:name="com.abozed88.woodyz.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

@@ -49,3 +49,7 @@ app.*.map.json
 lib/config/env.dart
 # Or if you want to ignore the whole config folder:
 # lib/config/
+
+android/key.properties
+*.jks
+*.keystore

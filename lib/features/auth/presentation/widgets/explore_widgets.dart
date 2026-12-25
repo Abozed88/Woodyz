@@ -239,11 +239,21 @@ class _FilterDialogState extends State<FilterDialog> {
   }
 
   @override
+  void dispose() {
+    _minPriceController.dispose();
+    _maxPriceController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     final countries = LocationData.getCountries();
+    if (!countries.contains(selectedCountry) && countries.isNotEmpty) {
+      selectedCountry = countries.first;
+    }
     final cities = ["Any", ...?LocationData.getCitiesForCountry(selectedCountry)];
 
     // Sync selectedLocation if it's invalid for the new country
@@ -294,10 +304,13 @@ class _FilterDialogState extends State<FilterDialog> {
               _dropdownField(
                 value: selectedCountry,
                 items: countries,
-                onChanged: (v) => setState(() {
-                  selectedCountry = v!;
-                  selectedLocation = "Any";
-                }),
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() {
+                    selectedCountry = v;
+                    selectedLocation = "Any";
+                  });
+                },
                 theme: theme,
                 isDark: isDark,
               ),
@@ -309,7 +322,10 @@ class _FilterDialogState extends State<FilterDialog> {
               _dropdownField(
                 value: selectedLocation,
                 items: cities,
-                onChanged: (v) => setState(() => selectedLocation = v!),
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() => selectedLocation = v);
+                },
                 theme: theme,
                 isDark: isDark,
               ),
@@ -321,7 +337,10 @@ class _FilterDialogState extends State<FilterDialog> {
               _dropdownField(
                 value: selectedCategory,
                 items: categories.map((e) => e.$1).toList(),
-                onChanged: (v) => setState(() => selectedCategory = v!),
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() => selectedCategory = v);
+                },
                 theme: theme,
                 isDark: isDark,
               ),
@@ -335,9 +354,9 @@ class _FilterDialogState extends State<FilterDialog> {
                   onPressed: () {
                     final min = double.tryParse(_minPriceController.text);
                     final max = double.tryParse(_maxPriceController.text);
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
+                    final navigator = Navigator.of(context);
+                    navigator.pop();
+                    navigator.push(
                       MaterialPageRoute(
                         builder: (context) => FilteredResults(
                           u: widget.u,
