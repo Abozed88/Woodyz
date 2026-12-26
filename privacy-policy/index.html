@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Woodyz Privacy Policy — how we collect, use, share, and protect your information." />
+  <meta name="theme-color" content="#1f1b16" />
+  <title>Privacy Policy — Woodyz</title>
+  <style>
+    :root {
+      --brand: #fcb819;
+      --brand-dark: #d99a0b;
+      --bg: #faf8f4;
+      --surface: #ffffff;
+      --text: #211d18;
+      --muted: #6f675d;
+      --border: #eae4da;
+      --shadow: 0 10px 30px rgba(33, 29, 24, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: #8a5a00;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    a:hover,
+    a:focus-visible {
+      color: var(--brand-dark);
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 16px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      top: 16px;
+    }
+
+    .hero {
+      background: radial-gradient(circle at top right, #42351f 0%, #1f1b16 55%, #171410 100%);
+      color: #ffffff;
+      padding: 64px 24px 88px;
+    }
+
+    .hero-inner {
+      width: min(100%, 960px);
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 36px;
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-lead {
+      max-width: 640px;
+      margin: 0;
+      color: rgba(255, 255, 255, 0.76);
+      font-size: 1.05rem;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: 24px;
+      color: rgba(255, 255, 255, 0.62);
+      font-size: 0.9rem;
+    }
+
+    .page {
+      width: min(100%, 960px);
+      margin: -44px auto 0;
+      padding: 0 24px 56px;
+    }
+
+    .policy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(24px, 5vw, 56px);
+    }
+
+    .intro {
+      margin-top: 0;
+      padding-bottom: 8px;
+      color: #3c352d;
+      font-size: 1.05rem;
+    }
+
+    .toc {
+      margin: 28px 0 40px;
+      padding: 20px 24px;
+      background: #fdfaf2;
+      border: 1px solid #f1e2b8;
+      border-radius: 12px;
+    }
+
+    .toc-title {
+      margin: 0 0 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .toc ol {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 6px 24px;
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .toc a {
+      color: #4c4338;
+      text-decoration: none;
+    }
+
+    .toc a:hover,
+    .toc a:focus-visible {
+      color: #8a5a00;
+      text-decoration: underline;
+    }
+
+    section {
+      scroll-margin-top: 24px;
+      padding-top: 30px;
+      margin-top: 30px;
+      border-top: 1px solid var(--border);
+    }
+
+    section:first-of-type {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.3rem;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: #3f382f;
+    }
+
+    ul {
+      margin: 8px 0 16px;
+      padding-left: 22px;
+      color: #3f382f;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    li strong {
+      color: var(--text);
+    }
+
+    .contact-box {
+      margin-top: 16px;
+      padding: 20px 24px;
+      background: #fdfaf2;
+      border: 1px solid #f1e2b8;
+      border-radius: 12px;
+    }
+
+    .contact-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      background: var(--brand-dark);
+      color: #1a1408;
+    }
+
+    footer {
+      width: min(100%, 960px);
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    footer a {
+      color: inherit;
+    }
+
+    @media (max-width: 600px) {
+      .hero {
+        padding: 44px 20px 72px;
+      }
+
+      .page {
+        padding: 0 16px 40px;
+      }
+
+      .policy-card {
+        border-radius: 14px;
+      }
+
+      .toc {
+        padding: 16px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        font-size: 11pt;
+      }
+
+      .hero {
+        background: #ffffff;
+        color: #000000;
+        padding: 0 0 16px;
+        border-bottom: 2px solid #000000;
+      }
+
+      .brand,
+      .eyebrow,
+      .hero-meta {
+        color: #000000;
+      }
+
+      .hero-lead {
+        color: #333333;
+      }
+
+      .page {
+        width: 100%;
+        margin: 0;
+        padding: 20px 0 0;
+      }
+
+      .policy-card {
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .toc,
+      .btn {
+        display: none;
+      }
+
+      section {
+        break-inside: avoid;
+      }
+
+      a {
+        color: #000000;
+        text-decoration: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <a class="brand" href="#main-content" aria-label="Woodyz Privacy Policy">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span>Woodyz</span>
+      </a>
+      <p class="eyebrow">Legal</p>
+      <h1>Privacy Policy</h1>
+      <p class="hero-lead">
+        Your privacy matters to us. This policy explains what information Woodyz
+        collects, how it is used, and the choices you have.
+      </p>
+      <div class="hero-meta">
+        <span>Applies to the Woodyz mobile app and related services</span>
+        <span>Last updated: September 2026</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page">
+    <article class="policy-card">
+      <p class="intro">
+        At Woodyz, we value your privacy. This Privacy Policy explains how we
+        collect, use, and protect your information when you use our mobile
+        application and related services.
+      </p>
+
+      <nav class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ol>
+          <li><a href="#information-we-collect">Information We Collect</a></li>
+          <li><a href="#how-we-use-information">How We Use Your Information</a></li>
+          <li><a href="#sharing-information">Sharing of Your Information</a></li>
+          <li><a href="#data-security">Data Security</a></li>
+          <li><a href="#your-rights">Your Rights</a></li>
+          <li><a href="#childrens-privacy">Children&rsquo;s Privacy</a></li>
+          <li><a href="#changes">Changes to This Policy</a></li>
+          <li><a href="#contact-us">Contact Us</a></li>
+        </ol>
+      </nav>
+
+      <section id="information-we-collect" aria-labelledby="information-we-collect-heading">
+        <h2 id="information-we-collect-heading">1. Information We Collect</h2>
+        <p>We collect several types of information from and about users of our App, including:</p>
+        <ul>
+          <li>
+            <strong>Personal Data:</strong> Email address, full name, phone number,
+            and profile picture provided during registration.
+          </li>
+          <li>
+            <strong>Business Data:</strong> For artisans, we collect business
+            addresses, skills, and Instagram usernames.
+          </li>
+          <li>
+            <strong>Location Data:</strong> General location (e.g., city/region) to
+            help users find local woodcraft.
+          </li>
+          <li>
+            <strong>Usage Data:</strong> Information about how you interact with the
+            app, such as products saved and artisans viewed.
+          </li>
+        </ul>
+      </section>
+
+      <section id="how-we-use-information" aria-labelledby="how-we-use-information-heading">
+        <h2 id="how-we-use-information-heading">2. How We Use Your Information</h2>
+        <p>We use the information we collect to:</p>
+        <ul>
+          <li>Provide and maintain the App&rsquo;s functionality.</li>
+          <li>Create and manage your user account.</li>
+          <li>Facilitate connections between artisans and customers.</li>
+          <li>Improve our services and user experience through analytics.</li>
+          <li>Send you important notifications and updates.</li>
+        </ul>
+      </section>
+
+      <section id="sharing-information" aria-labelledby="sharing-information-heading">
+        <h2 id="sharing-information-heading">3. Sharing of Your Information</h2>
+        <p>We do not sell your personal information. We may share your information with:</p>
+        <ul>
+          <li>
+            <strong>Other Users:</strong> Your profile information (name, bio,
+            location, products) is visible to other users to enable the marketplace
+            functionality.
+          </li>
+          <li>
+            <strong>Service Providers:</strong> We use third-party services like
+            Supabase for authentication, database storage, and image hosting.
+          </li>
+          <li>
+            <strong>Legal Requirements:</strong> If required by law or to protect our
+            rights, we may disclose your information.
+          </li>
+        </ul>
+      </section>
+
+      <section id="data-security" aria-labelledby="data-security-heading">
+        <h2 id="data-security-heading">4. Data Security</h2>
+        <p>
+          We implement industry-standard security measures to protect your data.
+          However, no method of transmission over the internet or electronic storage
+          is 100% secure. While we strive to protect your personal data, we cannot
+          guarantee its absolute security.
+        </p>
+      </section>
+
+      <section id="your-rights" aria-labelledby="your-rights-heading">
+        <h2 id="your-rights-heading">5. Your Rights</h2>
+        <p>You have the right to:</p>
+        <ul>
+          <li>Access and update your personal information through your profile settings.</li>
+          <li>
+            Delete your account and associated data (available in Account &amp;
+            Security settings).
+          </li>
+          <li>Contact us to request more information about how your data is handled.</li>
+        </ul>
+      </section>
+
+      <section id="childrens-privacy" aria-labelledby="childrens-privacy-heading">
+        <h2 id="childrens-privacy-heading">6. Children&rsquo;s Privacy</h2>
+        <p>
+          Our services are not intended for children under the age of 13. We do not
+          knowingly collect personal information from children under 13.
+        </p>
+      </section>
+
+      <section id="changes" aria-labelledby="changes-heading">
+        <h2 id="changes-heading">7. Changes to This Policy</h2>
+        <p>
+          We may update our Privacy Policy from time to time. We will notify you of
+          any changes by posting the new Privacy Policy on this page and updating the
+          &ldquo;Last Updated&rdquo; date.
+        </p>
+      </section>
+
+      <section id="contact-us" aria-labelledby="contact-us-heading">
+        <h2 id="contact-us-heading">Contact Us</h2>
+        <p>
+          If you have any questions or suggestions about our Privacy Policy, do not
+          hesitate to contact us.
+        </p>
+        <div class="contact-box">
+          <p>
+            <strong>Email:</strong>
+            <a href="mailto:woodyzSupport@gmail.com">woodyzSupport@gmail.com</a>
+          </p>
+          <a class="btn" href="mailto:woodyzSupport@gmail.com?subject=Woodyz%20Privacy%20Policy%20Question">
+            Contact Support
+          </a>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Woodyz. All rights reserved.</p>
+    <p><a href="#main-content">Back to top</a></p>
+  </footer>
+</body>
+</html>
