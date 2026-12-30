@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Woodyz Terms of Service — the rules for using the Woodyz marketplace app and services." />
+  <meta name="theme-color" content="#1f1b16" />
+  <title>Terms of Service — Woodyz</title>
+  <style>
+    :root {
+      --brand: #fcb819;
+      --brand-dark: #d99a0b;
+      --bg: #faf8f4;
+      --surface: #ffffff;
+      --text: #211d18;
+      --muted: #6f675d;
+      --border: #eae4da;
+      --shadow: 0 10px 30px rgba(33, 29, 24, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: #8a5a00;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    a:hover,
+    a:focus-visible {
+      color: var(--brand-dark);
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 16px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      top: 16px;
+    }
+
+    .hero {
+      background: radial-gradient(circle at top right, #42351f 0%, #1f1b16 55%, #171410 100%);
+      color: #ffffff;
+      padding: 64px 24px 88px;
+    }
+
+    .hero-inner {
+      width: min(100%, 960px);
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 36px;
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-lead {
+      max-width: 680px;
+      margin: 0;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 1.05rem;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: 24px;
+      color: rgba(255, 255, 255, 0.62);
+      font-size: 0.9rem;
+    }
+
+    .page {
+      width: min(100%, 960px);
+      margin: -44px auto 0;
+      padding: 0 24px 56px;
+    }
+
+    .policy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(24px, 5vw, 56px);
+    }
+
+    .intro {
+      margin-top: 0;
+      padding-bottom: 8px;
+      color: #3c352d;
+      font-size: 1.05rem;
+    }
+
+    .toc {
+      margin: 28px 0 40px;
+      padding: 20px 24px;
+      background: #fdfaf2;
+      border: 1px solid #f1e2b8;
+      border-radius: 12px;
+    }
+
+    .toc-title {
+      margin: 0 0 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .toc ol {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 6px 24px;
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .toc a {
+      color: #4c4338;
+      text-decoration: none;
+    }
+
+    .toc a:hover,
+    .toc a:focus-visible {
+      color: #8a5a00;
+      text-decoration: underline;
+    }
+
+    section {
+      scroll-margin-top: 24px;
+      padding-top: 30px;
+      margin-top: 30px;
+      border-top: 1px solid var(--border);
+    }
+
+    section:first-of-type {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.3rem;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: #3f382f;
+    }
+
+    ul, ol {
+      margin: 8px 0 16px;
+      padding-left: 22px;
+      color: #3f382f;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    li strong {
+      color: var(--text);
+    }
+
+    .contact-box {
+      margin-top: 16px;
+      padding: 20px 24px;
+      background: #fdfaf2;
+      border: 1px solid #f1e2b8;
+      border-radius: 12px;
+    }
+
+    .contact-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      background: var(--brand-dark);
+      color: #1a1408;
+    }
+
+    footer {
+      width: min(100%, 960px);
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    footer a {
+      color: inherit;
+    }
+
+    @media (max-width: 600px) {
+      .hero {
+        padding: 44px 20px 72px;
+      }
+
+      .page {
+        padding: 0 16px 40px;
+      }
+
+      .policy-card {
+        border-radius: 14px;
+      }
+
+      .toc {
+        padding: 16px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        font-size: 11pt;
+      }
+
+      .hero {
+        background: #ffffff;
+        color: #000000;
+        padding: 0 0 16px;
+        border-bottom: 2px solid #000000;
+      }
+
+      .brand,
+      .eyebrow,
+      .hero-meta {
+        color: #000000;
+      }
+
+      .hero-lead {
+        color: #333333;
+      }
+
+      .page {
+        width: 100%;
+        margin: 0;
+        padding: 20px 0 0;
+      }
+
+      .policy-card {
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .toc,
+      .btn {
+        display: none;
+      }
+
+      section {
+        break-inside: avoid;
+      }
+
+      a {
+        color: #000000;
+        text-decoration: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <a class="brand" href="../privacy-policy/" aria-label="Woodyz">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span>Woodyz</span>
+      </a>
+      <p class="eyebrow">Legal</p>
+      <h1>Terms of Service</h1>
+      <p class="hero-lead">
+        These Terms of Service govern your access to and use of the Woodyz app and
+        related services. Please read them carefully before using Woodyz.
+      </p>
+      <div class="hero-meta">
+        <span>App: Woodyz (com.abozed88.woodyz)</span>
+        <span>Last updated: December 2026</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page">
+    <article class="policy-card">
+      <p class="intro">
+        Welcome to <strong>Woodyz</strong>. By accessing or using the Woodyz app or
+        services, you agree to these Terms of Service. If you do not agree with these
+        Terms, please do not use Woodyz.
+      </p>
+
+      <nav class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ol>
+          <li><a href="#acceptance-of-terms">Acceptance of Terms</a></li>
+          <li><a href="#description-of-service">Description of Service</a></li>
+          <li><a href="#user-accounts">User Accounts</a></li>
+          <li><a href="#artisan-responsibilities">Artisan Responsibilities</a></li>
+          <li><a href="#customer-responsibilities">Customer Responsibilities</a></li>
+          <li><a href="#prohibited-conduct">Prohibited Conduct</a></li>
+          <li><a href="#intellectual-property">Intellectual Property</a></li>
+          <li><a href="#limitation-of-liability">Limitation of Liability</a></li>
+          <li><a href="#changes-to-terms">Changes to Terms</a></li>
+          <li><a href="#contact-us">Contact Us</a></li>
+        </ol>
+      </nav>
+
+      <section id="acceptance-of-terms" aria-labelledby="acceptance-of-terms-heading">
+        <h2 id="acceptance-of-terms-heading">1. Acceptance of Terms</h2>
+        <p>
+          By accessing or using Woodyz, you agree to be bound by these Terms of Service.
+          If you do not agree to these terms, please do not use the app. These terms
+          apply to all visitors, users, and others who access or use the Service.
+        </p>
+      </section>
+
+      <section id="description-of-service" aria-labelledby="description-of-service-heading">
+        <h2 id="description-of-service-heading">2. Description of Service</h2>
+        <p>
+          Woodyz is a marketplace platform that connects woodcraft artisans with
+          potential customers. We provide the tools for artisans to showcase their work
+          and for customers to discover and contact them. Woodyz is <strong>not</strong>
+          a party to any transaction between users and does not handle payments directly
+          within the app.
+        </p>
+      </section>
+
+      <section id="user-accounts" aria-labelledby="user-accounts-heading">
+        <h2 id="user-accounts-heading">3. User Accounts</h2>
+        <p>
+          When you create an account, you must provide accurate and complete
+          information. You are solely responsible for the activity that occurs on your
+          account, and you must keep your account password secure. You must notify
+          Woodyz immediately of any breach of security or unauthorized use of your
+          account.
+        </p>
+        <p>
+          You may request deletion of your account and associated personal data at any
+          time through <strong>Account &amp; Security</strong> in the app, or by
+          following the steps on our
+          <a href="../account-deletion/">Account Deletion page</a>.
+        </p>
+      </section>
+
+      <section id="artisan-responsibilities" aria-labelledby="artisan-responsibilities-heading">
+        <h2 id="artisan-responsibilities-heading">4. Artisan Responsibilities</h2>
+        <p>
+          Artisans are responsible for the quality, safety, and legality of the items
+          they list. You represent and warrant that you have the right to sell the items
+          you post and that your descriptions are honest and accurate. You agree to
+          fulfill your obligations to customers and maintain a professional level of
+          service.
+        </p>
+      </section>
+
+      <section id="customer-responsibilities" aria-labelledby="customer-responsibilities-heading">
+        <h2 id="customer-responsibilities-heading">5. Customer Responsibilities</h2>
+        <p>
+          Customers are responsible for reading the full item listing before making a
+          request to order. By requesting an order, you agree to contact the artisan
+          through the provided channels (e.g., Instagram) and proceed with the
+          transaction in good faith.
+        </p>
+      </section>
+
+      <section id="prohibited-conduct" aria-labelledby="prohibited-conduct-heading">
+        <h2 id="prohibited-conduct-heading">6. Prohibited Conduct</h2>
+        <p>
+          You agree not to use the Service for any unlawful purpose or in any way that
+          violates these Terms. Prohibited conduct includes, but is not limited to:
+        </p>
+        <ul>
+          <li>Posting inappropriate, offensive, or illegal content.</li>
+          <li>Harassing or harming other users.</li>
+          <li>Impersonating any person or entity.</li>
+          <li>Using the service to spread spam or malware.</li>
+          <li>Violating intellectual property rights.</li>
+        </ul>
+      </section>
+
+      <section id="intellectual-property" aria-labelledby="intellectual-property-heading">
+        <h2 id="intellectual-property-heading">7. Intellectual Property</h2>
+        <p>
+          The Service and its original content (excluding content provided by users),
+          features, and functionality are and will remain the exclusive property of
+          Woodyz and its licensors. User content remains the property of the respective
+          users, but by posting it, you grant Woodyz a non-exclusive, worldwide license
+          to display and promote it within the platform.
+        </p>
+      </section>
+
+      <section id="limitation-of-liability" aria-labelledby="limitation-of-liability-heading">
+        <h2 id="limitation-of-liability-heading">8. Limitation of Liability</h2>
+        <p>
+          Woodyz shall not be liable for any indirect, incidental, special,
+          consequential, or punitive damages, including without limitation, loss of
+          profits, data, use, goodwill, or other intangible losses, resulting from
+          (i) your access to or use of or inability to access or use the Service;
+          (ii) any conduct or content of any third party on the Service; or (iii) any
+          content obtained from the Service.
+        </p>
+      </section>
+
+      <section id="changes-to-terms" aria-labelledby="changes-to-terms-heading">
+        <h2 id="changes-to-terms-heading">9. Changes to Terms</h2>
+        <p>
+          We reserve the right, at our sole discretion, to modify or replace these Terms
+          at any time. We will provide notice of any material changes by posting the new
+          Terms on this page. Your continued use of the app after such changes
+          constitutes acceptance of the new Terms.
+        </p>
+      </section>
+
+      <section id="contact-us" aria-labelledby="contact-us-heading">
+        <h2 id="contact-us-heading">10. Contact Us</h2>
+        <p>
+          If you have any questions about these Terms, please contact us.
+        </p>
+        <div class="contact-box">
+          <p>
+            <strong>Email:</strong>
+            <a href="mailto:woodyzSupport@gmail.com">woodyzSupport@gmail.com</a>
+          </p>
+          <p>
+            You can also review our
+            <a href="../privacy-policy/">Privacy Policy</a> and
+            <a href="../account-deletion/">Account Deletion page</a>.
+          </p>
+          <a class="btn" href="mailto:woodyzSupport@gmail.com?subject=Woodyz%20Terms%20of%20Service%20Question">
+            Contact Support
+          </a>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Woodyz. All rights reserved.</p>
+    <p>
+      <a href="../privacy-policy/">Privacy Policy</a>
+      &nbsp;&middot;&nbsp;
+      <a href="../account-deletion/">Delete Account</a>
+      &nbsp;&middot;&nbsp;
+      <a href="#main-content">Back to top</a>
+    </p>
+  </footer>
+</body>
+</html>
