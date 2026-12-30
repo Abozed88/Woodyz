@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/features/auth/presentation/pages/homescreen.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 import 'package:woodyz/core/utils/location_data.dart';
 
 class SearchCont extends StatelessWidget {

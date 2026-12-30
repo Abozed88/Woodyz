@@ -32,6 +32,16 @@ class _ChooseCategoryState extends State<ChooseCategory> {
   }
 
   @override
+  void didUpdateWidget(ChooseCategory oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.p != widget.p) {
+      selectedValue = _categories.contains(widget.p.category)
+          ? widget.p.category
+          : null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryColor = theme.colorScheme.primary;
@@ -106,6 +116,14 @@ class _ChooseStatusState extends State<ChooseStatus> {
   void initState() {
     super.initState();
     selectedValue = widget.p.status;
+  }
+
+  @override
+  void didUpdateWidget(ChooseStatus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.p != widget.p) {
+      selectedValue = widget.p.status;
+    }
   }
 
   @override
@@ -185,6 +203,15 @@ class NumberIndicatorState extends State<NumberIndicator> {
     super.initState();
     _value = widget.p.price;
     controller = TextEditingController(text: _value.toString());
+  }
+
+  @override
+  void didUpdateWidget(NumberIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.p != widget.p) {
+      _value = widget.p.price;
+      controller.text = _value.toString();
+    }
   }
 
   @override
@@ -285,6 +312,15 @@ class StockIndicatorState extends State<StockIndicator> {
   }
 
   @override
+  void didUpdateWidget(StockIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.p != widget.p) {
+      _value = widget.p.stock;
+      controller.text = _value.toString();
+    }
+  }
+
+  @override
   void dispose() {
     controller.dispose();
     super.dispose();
@@ -372,6 +408,14 @@ class _AvailabilityToggleState extends State<AvailabilityToggle> {
   void initState() {
     super.initState();
     _isAvailable = widget.p.isAvailable;
+  }
+
+  @override
+  void didUpdateWidget(AvailabilityToggle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.p != widget.p) {
+      _isAvailable = widget.p.isAvailable;
+    }
   }
 
   @override

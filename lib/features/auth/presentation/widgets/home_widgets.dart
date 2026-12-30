@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/pages/details.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 
 class Products extends StatelessWidget {
@@ -9,6 +10,7 @@ class Products extends StatelessWidget {
   final List<Product> items;
   final Customer? u;
   final Artisan? a;
+  final Future<void> Function()? onProductChanged;
 
   const Products({
     super.key,
@@ -16,6 +18,7 @@ class Products extends StatelessWidget {
     required this.items,
     this.u,
     this.a,
+    this.onProductChanged,
   });
 
   @override
@@ -25,6 +28,7 @@ class Products extends StatelessWidget {
     
     return Expanded(
       child: GridView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         controller: scrollController,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -36,6 +40,8 @@ class Products extends StatelessWidget {
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
+          final isHidden =
+              !item.isAvailable || item.status == ProductStatus.unavailable;
           return InkWell(
             onTap: () async {
               if (u == null) {
@@ -47,7 +53,7 @@ class Products extends StatelessWidget {
                   );
                   return;
                 }
-                Navigator.push(
+                final result = await Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => Details(
@@ -59,12 +65,20 @@ class Products extends StatelessWidget {
                     ),
                   ),
                 );
+                if (result == true && onProductChanged != null) {
+                  await onProductChanged!();
+                }
               } else {
                 final provider = ProductsProvider();
                 try {
-                  final artisan = await provider.fetchArtisanData(
+                  final artisanFuture = provider.fetchArtisanData(
                     item.artisanId,
                   );
+                  final isSavedFuture = (item.id != null && u!.id.isNotEmpty)
+                      ? provider.isProductSaved(item.id!, u!.id)
+                      : Future<bool>.value(false);
+                  final artisan = await artisanFuture;
+                  final isSaved = await isSavedFuture;
                   if (!context.mounted) return;
                   Navigator.push(
                     context,
@@ -73,7 +87,7 @@ class Products extends StatelessWidget {
                         p: item,
                         a: artisan,
                         u: u,
-                        alreadySaved: false,
+                        alreadySaved: isSaved,
                       ),
                     ),
                   );
@@ -95,7 +109,7 @@ class Products extends StatelessWidget {
             },
             borderRadius: BorderRadius.circular(16),
             child: Opacity(
-              opacity: item.status == ProductStatus.unavailable ? 0.6 : 1.0,
+              opacity: isHidden ? 0.6 : 1.0,
               child: Container(
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
@@ -119,12 +133,12 @@ class Products extends StatelessWidget {
                     )
                   ],
                   border: Border.all(
-                    color: item.status == ProductStatus.unavailable
+                    color: isHidden
                       ? Colors.redAccent.withValues(alpha: 0.5)
                       : (isLight 
                         ? theme.colorScheme.onSurface.withValues(alpha: 0.08)
                         : theme.colorScheme.onSurface.withValues(alpha: 0.05)),
-                    width: item.status == ProductStatus.unavailable ? 2 : 1,
+                    width: isHidden ? 2 : 1,
                   ),
                 ),
                 child: ClipRRect(
@@ -137,29 +151,20 @@ class Products extends StatelessWidget {
                           AspectRatio(
                             aspectRatio: 1, // Keep images square in the grid
                             child: item.imageUrl != null
-                                ? Image.network(
-                                    item.imageUrl!,
+                                ? CachedNetworkImage(
+                                    imageUrl: item.imageUrl!,
                                     fit: BoxFit.cover,
-                                    loadingBuilder:
-                                        (context, child, loadingProgress) {
-                                          if (loadingProgress == null) return child;
+                                    progressIndicatorBuilder:
+                                        (context, url, downloadProgress) {
                                           return Center(
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2,
-                                              value:
-                                                  loadingProgress
-                                                          .expectedTotalBytes !=
-                                                      null
-                                                  ? loadingProgress
-                                                            .cumulativeBytesLoaded /
-                                                        loadingProgress
-                                                            .expectedTotalBytes!
-                                                  : null,
+                                              value: downloadProgress.progress,
                                               color: theme.colorScheme.primary,
                                             ),
                                           );
                                         },
-                                    errorBuilder: (context, error, stackTrace) =>
+                                    errorWidget: (context, url, error) =>
                                         Container(
                                           color: theme.colorScheme.surface,
                                           child: Icon(
@@ -178,7 +183,7 @@ class Products extends StatelessWidget {
                                     ),
                                   ),
                           ),
-                          if (item.status == ProductStatus.unavailable)
+                          if (isHidden)
                             Positioned(
                               top: 8,
                               left: 8,

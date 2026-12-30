@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 
 class MFAVerifyDialog extends StatefulWidget {
   const MFAVerifyDialog({super.key});
@@ -32,7 +32,7 @@ class _MFAVerifyDialogState extends State<MFAVerifyDialog> {
       _errorMessage = null;
     });
 
-    final authProv = AuthProvider(context: context);
+    final authProv = AuthService();
     try {
       final factors = await authProv.getMFAFactors();
       

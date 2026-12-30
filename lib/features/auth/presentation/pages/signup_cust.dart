@@ -4,7 +4,8 @@ import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/theme/app_theme.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:woodyz/features/auth/presentation/utils/auth_navigation.dart';
 import 'package:lottie/lottie.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -37,8 +38,11 @@ class _SignupCustState extends State<SignupCust> {
 
   Future<void> _pickImage() async {
     try {
-      final XFile? pickedFile =
-          await _picker.pickImage(source: ImageSource.gallery);
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1080,
+        imageQuality: 80,
+      );
 
       if (pickedFile != null && mounted) {
         setState(() {
@@ -260,9 +264,10 @@ class _SignupCustState extends State<SignupCust> {
     if (_key.currentState?.validate() ?? false) {
       setState(() => _isSigningUp = true);
       try {
-        customer.phone = _phonecontroller.text.trim();
+        final rawPhone = _phonecontroller.text.trim();
+        customer.phone = rawPhone.isEmpty ? null : rawPhone;
         
-        AuthProvider auth = AuthProvider(context: context);
+        final auth = AuthService();
         final cx = await auth.signUp(
           email: widget.email,
           password: widget.password,
@@ -270,8 +275,15 @@ class _SignupCustState extends State<SignupCust> {
           avatarFile: _image,
         );
         
-        if (cx != null && mounted) {
-          // Navigation is handled in AuthProvider.navigateBasedOnRole
+        if (!mounted) return;
+        if (cx != null) {
+          navigateBasedOnRole(context, cx);
+        } else {
+          showAppMessage(
+            context,
+            auth.lastError ??
+                'Unable to create your account. Please try again.',
+          );
         }
       } catch (e) {
         debugPrint('Customer signup error: $e');

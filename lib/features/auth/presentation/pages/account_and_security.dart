@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/utils/date_snippet.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 import 'package:woodyz/features/auth/presentation/pages/change_password.dart';
 import 'package:woodyz/features/auth/presentation/pages/login.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -31,7 +31,7 @@ class _AccountSecurityState extends State<AccountSecurity> {
     if (_isLoadingSettings) return;
     setState(() => _isLoadingSettings = true);
 
-    final authProv = AuthProvider(context: context);
+    final authProv = AuthService();
     try {
       final factors = await authProv.getMFAFactors();
       if (!mounted) return;
@@ -76,7 +76,7 @@ class _AccountSecurityState extends State<AccountSecurity> {
     }
 
     setState(() => _isToggling2FA = true);
-    final authProv = AuthProvider(context: context);
+    final authProv = AuthService();
     try {
       await authProv.unenrollMFA(factorId);
       if (!mounted) return;
@@ -105,7 +105,7 @@ class _AccountSecurityState extends State<AccountSecurity> {
   }
 
   Future<void> _showMFADialog() async {
-    final authProv = AuthProvider(context: context);
+    final authProv = AuthService();
     AuthMFAEnrollResponse? response;
     try {
       response = await authProv.enrollMFA();
@@ -173,7 +173,15 @@ class _AccountSecurityState extends State<AccountSecurity> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text("CANCEL")),
+              TextButton(
+                onPressed: () async {
+                  try {
+                    await authProv.unenrollMFA(factorId);
+                  } catch (_) {}
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                },
+                child: const Text("CANCEL"),
+              ),
               ElevatedButton(
                 onPressed: () async {
                   final code = codeController.text.trim();
@@ -229,67 +237,80 @@ class _AccountSecurityState extends State<AccountSecurity> {
     
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: theme.colorScheme.surface,
-        title: const Text(
-          "Delete Account", 
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent),
-        ),
-        content: const Text(
-          "This action is permanent and cannot be undone. All your data, saved products, and profile information will be deleted.",
-          style: TextStyle(fontFamily: "Saira"),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text("CANCEL", style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: theme.colorScheme.surface,
+          title: const Text(
+            "Delete Account", 
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              if (_isDeletingAccount) return;
-              _isDeletingAccount = true;
-              final authProv = AuthProvider(context: context);
-              try {
-                final success = await authProv.deleteAccount();
-                if (!mounted || !dialogContext.mounted) return;
-                Navigator.pop(dialogContext);
-                if (success) {
-                  final messenger = ScaffoldMessenger.maybeOf(context);
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (context) => const Login()),
-                    (route) => false,
-                  );
-                  messenger?.showSnackBar(
-                    const SnackBar(
-                      content: Text("Account deleted successfully."),
-                    ),
-                  );
-                } else {
-                  showAppMessage(
-                    context,
-                    authProv.lastError ??
-                        "Unable to delete account. Please try again later.",
-                  );
-                }
-              } catch (e) {
-                debugPrint('Delete account error: $e');
-                if (mounted) {
-                  showAppError(
-                    context,
-                    e,
-                    fallback:
-                        "Unable to delete account. Please try again later.",
-                  );
-                }
-              } finally {
-                _isDeletingAccount = false;
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
-            child: const Text("DELETE PERMANENTLY"),
+          content: const Text(
+            "This action is permanent and cannot be undone. All your data, saved products, and profile information will be deleted.",
+            style: TextStyle(fontFamily: "Saira"),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: _isDeletingAccount ? null : () => Navigator.pop(dialogContext),
+              child: Text("CANCEL", style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
+            ),
+            ElevatedButton(
+              onPressed: _isDeletingAccount
+                  ? null
+                  : () async {
+                      setDialogState(() => _isDeletingAccount = true);
+                      final authProv = AuthService();
+                      try {
+                        final success = await authProv.deleteAccount();
+                        if (!mounted || !dialogContext.mounted) return;
+                        Navigator.pop(dialogContext);
+                        if (success) {
+                          final messenger = ScaffoldMessenger.maybeOf(context);
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(builder: (context) => const Login()),
+                            (route) => false,
+                          );
+                          messenger?.showSnackBar(
+                            const SnackBar(
+                              content: Text("Account deleted successfully."),
+                            ),
+                          );
+                        } else {
+                          showAppMessage(
+                            context,
+                            authProv.lastError ??
+                                "Unable to delete account. Please try again later.",
+                          );
+                        }
+                      } catch (e) {
+                        debugPrint('Delete account error: $e');
+                        if (mounted) {
+                          showAppError(
+                            context,
+                            e,
+                            fallback:
+                                "Unable to delete account. Please try again later.",
+                          );
+                        }
+                      } finally {
+                        _isDeletingAccount = false;
+                        if (dialogContext.mounted) {
+                          setDialogState(() {});
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+              child: _isDeletingAccount
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text("DELETE PERMANENTLY"),
+            ),
+          ],
+        ),
       ),
     );
   }

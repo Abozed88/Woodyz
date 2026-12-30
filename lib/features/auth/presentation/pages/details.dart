@@ -4,7 +4,8 @@ import 'package:woodyz/core/utils/date_snippet.dart';
 import 'package:woodyz/features/auth/presentation/widgets/details_widgets.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:woodyz/features/auth/presentation/pages/artisan/edit_product.dart';
 import 'package:woodyz/features/auth/presentation/widgets/report_dialog.dart';
 import 'package:lottie/lottie.dart';
@@ -273,7 +274,7 @@ class _DetailsState extends State<Details> {
           radius: 20,
           onBackgroundImageError: (error, stackTrace) {},
           backgroundImage: review.user?.avatarUrl != null && review.user!.avatarUrl!.isNotEmpty
-              ? NetworkImage(review.user!.avatarUrl!)
+              ? CachedNetworkImageProvider(review.user!.avatarUrl!)
               : const AssetImage("assets/images/profile.webp") as ImageProvider,
         ),
         const SizedBox(width: 12),
@@ -325,15 +326,22 @@ class _DetailsState extends State<Details> {
     );
   }
 
+  bool _wasModified = false;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryColor = theme.colorScheme.primary;
+    final heroTag =
+        'product_${widget.p.id ?? 'new'}_${_displayImageUrl ?? 'none'}';
+    final isOrderable = widget.p.isAvailable &&
+        widget.p.status != ProductStatus.unavailable &&
+        widget.p.stock > 0;
     
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => Navigator.pop(context), 
+          onPressed: () => Navigator.pop(context, _wasModified), 
           icon: const Icon(Icons.arrow_back_ios_new, size: 20),
         ),
         actions: [
@@ -345,7 +353,9 @@ class _DetailsState extends State<Details> {
                   MaterialPageRoute(builder: (context) => EditProduct(p: widget.p)),
                 );
                 if (result == true && mounted) {
-                  setState(() {}); // Refresh UI
+                  setState(() {
+                    _wasModified = true;
+                  }); // Refresh UI
                 }
               },
               icon: const Icon(Icons.edit_outlined),
@@ -466,13 +476,16 @@ class _DetailsState extends State<Details> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => FullScreenImage(imageUrl: _displayImageUrl!),
+                                builder: (context) => FullScreenImage(
+                                  imageUrl: _displayImageUrl!,
+                                  heroTag: heroTag,
+                                ),
                               ),
                             );
                           }
                         },
                         child: Hero(
-                          tag: _displayImageUrl ?? 'product_image',
+                          tag: heroTag,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(24),
                             child: Container(
@@ -480,22 +493,19 @@ class _DetailsState extends State<Details> {
                               child: AspectRatio(
                                 aspectRatio: 4 / 3, // Natural landscape ratio for products
                                 child: _displayImageUrl != null
-                                  ? Image.network(
-                                      _displayImageUrl!,
+                                  ? CachedNetworkImage(
+                                      imageUrl: _displayImageUrl!,
                                       width: double.infinity,
                                       fit: BoxFit.cover,
-                                      loadingBuilder: (context, child, loadingProgress) {
-                                        if (loadingProgress == null) return child;
+                                      progressIndicatorBuilder: (context, url, downloadProgress) {
                                         return Center(
                                           child: CircularProgressIndicator(
-                                            value: loadingProgress.expectedTotalBytes != null
-                                                ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
-                                                : null,
+                                            value: downloadProgress.progress,
                                             color: primaryColor,
                                           ),
                                         );
                                       },
-                                      errorBuilder: (context, error, stackTrace) => Container(
+                                      errorWidget: (context, url, error) => Container(
                                         color: theme.colorScheme.surface,
                                         child: Icon(Icons.broken_image_outlined, size: 64, color: theme.colorScheme.onSurface.withValues(alpha: 0.1)),
                                       ),
@@ -541,10 +551,10 @@ class _DetailsState extends State<Details> {
                                   ),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(10),
-                                    child: Image.network(
-                                      imgUrl,
+                                    child: CachedNetworkImage(
+                                      imageUrl: imgUrl,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (context, error, stackTrace) => Container(
+                                      errorWidget: (context, url, error) => Container(
                                         color: theme.colorScheme.surface,
                                         child: const Icon(Icons.broken_image, size: 20),
                                       ),
@@ -582,20 +592,20 @@ class _DetailsState extends State<Details> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
-                              color: (widget.p.isAvailable && widget.p.stock > 0) 
+                              color: isOrderable
                                   ? Colors.green.withValues(alpha: 0.1) 
                                   : Colors.red.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: (widget.p.isAvailable && widget.p.stock > 0) 
+                                color: isOrderable
                                     ? Colors.green.withValues(alpha: 0.3) 
                                     : Colors.red.withValues(alpha: 0.3)
                               ),
                             ),
                             child: Text(
-                              (widget.p.isAvailable && widget.p.stock > 0) ? "AVAILABLE" : "SOLD OUT",
+                              isOrderable ? "AVAILABLE" : "SOLD OUT",
                               style: TextStyle(
-                                color: (widget.p.isAvailable && widget.p.stock > 0) ? Colors.green : Colors.red,
+                                color: isOrderable ? Colors.green : Colors.red,
                                 fontFamily: "Saira",
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -829,15 +839,13 @@ class _DetailsState extends State<Details> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                 children: List.generate(5, (index) {
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10.0),
-                                    child: BouncingIconButton(
-                                      onPressed: () => setState(() => _userRating = index + 1.0),
-                                      icon: index < _userRating ? Icons.star_rounded : Icons.star_outline_rounded,
-                                      color: primaryColor,
-                                      size: 32,
-                                    ),
+                                  return BouncingIconButton(
+                                    onPressed: () => setState(() => _userRating = index + 1.0),
+                                    icon: index < _userRating ? Icons.star_rounded : Icons.star_outline_rounded,
+                                    color: primaryColor,
+                                    size: 32,
                                   );
                                 }),
                               ),
@@ -860,7 +868,6 @@ class _DetailsState extends State<Details> {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              widget.asArtisan? SizedBox(height: 20,) :
                               ElevatedButton(
                                 onPressed: _isSubmittingReview ? null : _submitReview,
                                 style: ElevatedButton.styleFrom(
@@ -932,8 +939,9 @@ class _DetailsState extends State<Details> {
 
 class FullScreenImage extends StatelessWidget {
   final String imageUrl;
+  final String? heroTag;
 
-  const FullScreenImage({super.key, required this.imageUrl});
+  const FullScreenImage({super.key, required this.imageUrl, this.heroTag});
 
   @override
   Widget build(BuildContext context) {
@@ -946,12 +954,11 @@ class FullScreenImage extends StatelessWidget {
               minScale: 0.5,
               maxScale: 4.0,
               child: Hero(
-                tag: imageUrl,
-                child: Image.network(
-                  imageUrl,
+                tag: heroTag ?? imageUrl,
+                child: CachedNetworkImage(
+                  imageUrl: imageUrl,
                   fit: BoxFit.contain,
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
+                  progressIndicatorBuilder: (context, url, downloadProgress) {
                     return Center(
                       child: SizedBox(
                         height: 100,
@@ -968,7 +975,7 @@ class FullScreenImage extends StatelessWidget {
                       ),
                     );
                   },
-                  errorBuilder: (context, error, stackTrace) => const Center(
+                  errorWidget: (context, url, error) => const Center(
                     child: Icon(
                       Icons.broken_image_outlined,
                       color: Colors.white54,

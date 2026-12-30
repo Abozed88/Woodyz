@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:woodyz/core/errors/error_handler.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 import 'package:woodyz/features/products/domain/entities/product_entity.dart';
 import 'package:woodyz/features/products/domain/entities/review_entity.dart';
 
@@ -36,7 +36,9 @@ class ProductsProvider {
           .select('*, product_images(*), profiles!inner(location, country)');
 
       if (!includeUnavailable) {
-        request = request.neq('availability', 'Unavailable');
+        request = request
+            .neq('availability', 'Unavailable')
+            .eq('is_available', true);
       }
 
       if (country != null) {
@@ -184,36 +186,56 @@ class ProductsProvider {
           .single();
 
       final newProduct = Product.fromJson(productData);
+      final uploadedPaths = <String>[];
 
-      // 1. Handle Primary Image
-      if (primaryImage != null) {
-        final uploadResult = await _uploadImage(newProduct.artisanId, primaryImage);
-
-        await supabase.from('product_images').insert({
-          'product_id': newProduct.id,
-          'image_url': uploadResult.url,
-          'storage_path': uploadResult.path,
-          'is_primary': true,
-        });
-
-        newProduct.imageUrl = uploadResult.url;
-      }
-
-      // 2. Handle Additional Images
-      if (additionalImages != null && additionalImages.isNotEmpty) {
-        List<String> uploadedUrls = [];
-        for (var file in additionalImages) {
-          final uploadResult = await _uploadImage(newProduct.artisanId, file);
+      try {
+        // 1. Handle Primary Image
+        if (primaryImage != null) {
+          final uploadResult = await _uploadImage(newProduct.artisanId, primaryImage);
+          uploadedPaths.add(uploadResult.path);
 
           await supabase.from('product_images').insert({
             'product_id': newProduct.id,
             'image_url': uploadResult.url,
             'storage_path': uploadResult.path,
-            'is_primary': false,
+            'is_primary': true,
           });
-          uploadedUrls.add(uploadResult.url);
+
+          newProduct.imageUrl = uploadResult.url;
         }
-        newProduct.additionalImages = uploadedUrls;
+
+        // 2. Handle Additional Images
+        if (additionalImages != null && additionalImages.isNotEmpty) {
+          List<String> uploadedUrls = [];
+          for (var file in additionalImages) {
+            final uploadResult = await _uploadImage(newProduct.artisanId, file);
+            uploadedPaths.add(uploadResult.path);
+
+            await supabase.from('product_images').insert({
+              'product_id': newProduct.id,
+              'image_url': uploadResult.url,
+              'storage_path': uploadResult.path,
+              'is_primary': false,
+            });
+            uploadedUrls.add(uploadResult.url);
+          }
+          newProduct.additionalImages = uploadedUrls;
+        }
+      } catch (imageError) {
+        // Roll back created product and uploaded images on partial failure
+        if (uploadedPaths.isNotEmpty) {
+          try {
+            await supabase.storage.from('product-images').remove(uploadedPaths);
+          } catch (_) {}
+        }
+        final createdId = newProduct.id;
+        if (createdId != null) {
+          try {
+            await supabase.from('product_images').delete().eq('product_id', createdId);
+            await supabase.from('products').delete().eq('id', createdId);
+          } catch (_) {}
+        }
+        rethrow;
       }
 
       return newProduct;
@@ -287,6 +309,15 @@ class ProductsProvider {
       );
       return false;
     }
+  }
+
+  Future<bool> isProductSaved(int productId, String userId) async {
+    final row = await supabase
+        .from('favorites')
+        .select('product_id')
+        .match({'user_id': userId, 'product_id': productId})
+        .maybeSingle();
+    return row != null;
   }
 
   Future<bool> unsaveProduct(int productId, String userId) async {

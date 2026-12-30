@@ -53,3 +53,5 @@ lib/config/env.dart
 android/key.properties
 *.jks
 *.keystore
+sentry.properties
+sentry_defines.json

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/widgets/upload_widgets.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
@@ -36,8 +36,11 @@ class _UploadState extends State<Upload> {
 
   Future<void> _pickImage() async {
     try {
-      final XFile? pickedFile =
-          await _picker.pickImage(source: ImageSource.gallery);
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 82,
+      );
 
       if (pickedFile != null && mounted) {
         setState(() {
@@ -60,7 +63,10 @@ class _UploadState extends State<Upload> {
     }
 
     try {
-      final List<XFile> pickedFiles = await _picker.pickMultiImage();
+      final List<XFile> pickedFiles = await _picker.pickMultiImage(
+        maxWidth: 1600,
+        imageQuality: 82,
+      );
 
       if (pickedFiles.isNotEmpty && mounted) {
         setState(() {
@@ -78,12 +84,13 @@ class _UploadState extends State<Upload> {
     }
   }
 
-  void reset(){
+  void reset() {
     setState(() {
       _namecontroller.clear();
       _desccontroller.clear();
       _image = null;
       _additionalImages.clear();
+      p = Product.init();
     });
   }
 
@@ -332,7 +339,7 @@ class _UploadState extends State<Upload> {
     setState(() => _isUploading = true);
 
     try {
-      final authProv = AuthProvider(context: context);
+      final authProv = AuthService();
       final bool mfaEnabled = await authProv.isMFAEnabled();
 
       if (!mounted) return;
@@ -347,7 +354,6 @@ class _UploadState extends State<Upload> {
         if (verified != true || !mounted) return; // User cancelled or failed verification
       }
 
-      setState(() => _isUploading = true);
       p.title = _namecontroller.text.trim();
       p.description = _desccontroller.text.trim();
       p.artisanId = widget.artisan.id;

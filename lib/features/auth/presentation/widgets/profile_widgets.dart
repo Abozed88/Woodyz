@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/pages/login.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:woodyz/features/auth/presentation/pages/account_and_security.dart';
 import 'package:woodyz/features/auth/presentation/pages/help.dart';
 import 'package:woodyz/features/auth/presentation/pages/about.dart';
@@ -36,28 +37,25 @@ class PImage extends StatelessWidget {
         borderRadius: BorderRadius.circular(70),
         child: imageUrl == null || imageUrl!.isEmpty
           ? Image.asset('assets/images/no-profile.jpg', fit: BoxFit.cover) 
-          : Image.network(
-              imageUrl!,
+          : CachedNetworkImage(
+              imageUrl: imageUrl!,
               fit: BoxFit.cover,
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
+              progressIndicatorBuilder: (context, url, downloadProgress) {
                 return Center(
                   child: CircularProgressIndicator(
-                    value: loadingProgress.expectedTotalBytes != null
-                        ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
-                        : null,
+                    value: downloadProgress.progress,
                     color: primaryColor,
                   ),
                 );
               },
-              errorBuilder: (context, error, stackTrace) {
+              errorWidget: (context, url, error) {
                 return Container(
                   color: theme.colorScheme.surface,
                   child: Icon(Icons.broken_image,
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
                       size: 40),
                 );
-              }
+              },
             ),
       ),
     );
@@ -191,15 +189,16 @@ class Preferences extends StatelessWidget {
           ),
           TextButton(
             onPressed: () async {
-              final authProv = AuthProvider(context: parentContext);
+              final authProv = AuthService();
               try {
                 final success = await authProv.signOut();
                 if (!parentContext.mounted) return;
                 if (success) {
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
-                  Navigator.pushReplacement(
+                  Navigator.pushAndRemoveUntil(
                     parentContext,
                     MaterialPageRoute(builder: (context) => const Login()),
+                    (route) => false,
                   );
                 } else {
                   showAppMessage(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/details.dart';
 
@@ -15,6 +16,7 @@ class Saved extends StatefulWidget {
 class _SavedState extends State<Saved> {
   List<Product> saved = [];
   bool isLoading = false;
+  bool continueLoading = true;
   String? _error;
   int page = 0;
   final int limit = 20;
@@ -26,14 +28,27 @@ class _SavedState extends State<Saved> {
     _loadMore();
 
     _scrollController.addListener(() {
-      if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+      if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 200 &&
+          continueLoading) {
         _loadMore();
       }
     });
   }
 
+  Future<void> _refresh() async {
+    setState(() {
+      page = 0;
+      saved.clear();
+      continueLoading = true;
+      _error = null;
+      isLoading = false;
+    });
+    await _loadMore();
+  }
+
   Future<void> _loadMore() async {
-    if (isLoading) return;
+    if (isLoading || !continueLoading) return;
     setState(() {
       isLoading = true;
       _error = null;
@@ -45,6 +60,9 @@ class _SavedState extends State<Saved> {
           await provider.fetchSaved(page, limit, widget.u.id);
       if (!mounted) return;
       setState(() {
+        if (newItems.length < limit) {
+          continueLoading = false;
+        }
         page++;
         // Basic de-duplication
         for (var newItem in newItems) {
@@ -131,8 +149,11 @@ class _SavedState extends State<Saved> {
       );
     }
 
-    return GridView.builder(
-      controller: _scrollController,
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: GridView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        controller: _scrollController,
       padding: const EdgeInsets.all(10),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 250,
@@ -150,7 +171,7 @@ class _SavedState extends State<Saved> {
               Artisan artisan =
                   await provider.fetchArtisanData(item.artisanId);
               if (context.mounted) {
-                Navigator.push(
+                await Navigator.push(
                   context,
                   MaterialPageRoute(
                       builder: (context) => Details(
@@ -160,6 +181,7 @@ class _SavedState extends State<Saved> {
                             alreadySaved: true,
                           )),
                 );
+                if (mounted) await _refresh();
               }
             } catch (e) {
               debugPrint('Load artisan error: $e');
@@ -197,22 +219,19 @@ class _SavedState extends State<Saved> {
                       children: [
                         Expanded(
                           child: item.imageUrl != null
-                            ? Image.network(
-                                item.imageUrl!,
+                            ? CachedNetworkImage(
+                                imageUrl: item.imageUrl!,
                                 fit: BoxFit.cover,
-                                loadingBuilder:
-                                    (context, child, loadingProgress) {
-                                      if (loadingProgress == null) return child;
+                                progressIndicatorBuilder:
+                                    (context, url, downloadProgress) {
                                       return Center(
                                         child: CircularProgressIndicator(
-                                          value: loadingProgress.expectedTotalBytes != null
-                                            ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
-                                            : null,
+                                          value: downloadProgress.progress,
                                           color: theme.colorScheme.primary,
                                         ),
                                       );
                                 },
-                                errorBuilder: (context, error, stackTrace) => Container(
+                                errorWidget: (context, url, error) => Container(
                                   color: theme.colorScheme.surface,
                                   child: Icon(
                                     Icons.broken_image,
@@ -251,6 +270,7 @@ class _SavedState extends State<Saved> {
           ),
         );
       },
+    ),
     );
   }
 }

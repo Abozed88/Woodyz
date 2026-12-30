@@ -25,7 +25,7 @@ class PrivacyPolicyPage extends StatelessWidget {
             
             _section("1. Information We Collect", 
               "We collect several types of information from and about users of our App, including:\n"
-              "• Personal Data: Email address, full name, phone number, and profile picture provided during registration.\n"
+              "• Personal Data: Email address, full name, optional phone number, and optional profile picture provided during registration.\n"
               "• Business Data: For artisans, we collect business addresses, skills, and Instagram usernames.\n"
               "• Location Data: General location (e.g., city/region) to help users find local woodcraft.\n"
               "• Usage Data: Information about how you interact with the app, such as products saved and artisans viewed."),

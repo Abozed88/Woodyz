@@ -1,49 +1,22 @@
-import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/domain/entities/auth_entities.dart';
+
 export 'package:woodyz/features/auth/domain/entities/auth_entities.dart';
-import 'package:woodyz/features/home/presentation/pages/art_home.dart';
-import 'package:woodyz/features/home/presentation/pages/cust_home.dart';
 
 final supabase = sb.Supabase.instance.client;
 
-class AuthProvider {
-  final BuildContext context;
+class AuthService {
   String? _lastError;
-
-  AuthProvider({required this.context});
 
   /// Friendly message describing the most recent failure, if any.
   String? get lastError => _lastError;
 
-  void navigateBasedOnRole(User profile, {Map<String, dynamic>? extraData}) {
-    if (profile.role == 'customer') {
-      Customer c;
-      if (profile is Customer) {
-        c = profile;
-      } else {
-        c = Customer.fromProfile(profile);
-      }
-      Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (context) => Home(customer: c)));
-    } else if (profile.role == 'artisan') {
-      Artisan a;
-      if (profile is Artisan) {
-        a = profile;
-      } else if (extraData != null) {
-        a = Artisan.fromJson({...profile.toJson(), 'artisans': extraData});
-      } else {
-        a = Artisan.fromProfile(profile);
-      }
-      Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (context) => Arthome(artisan: a)));
-    }
-  }
-
-  Future<bool> login({
+  Future<User?> login({
     required String email,
     required String password,
   }) async {
@@ -58,8 +31,7 @@ class AuthProvider {
       if (user == null) {
         _lastError =
             'Unable to log in. Please check your email and password and try again.';
-        if (context.mounted) showAppMessage(context, _lastError!);
-        return false;
+        return null;
       }
 
       final profileData = await supabase
@@ -68,16 +40,10 @@ class AuthProvider {
           .eq('id', user.id)
           .single();
 
-      if (!context.mounted) return true;
-
       if (profileData['role'] == 'artisan') {
-        final artisan = Artisan.fromJson(profileData);
-        navigateBasedOnRole(artisan);
-      } else {
-        final profile = User.fromJson(profileData);
-        navigateBasedOnRole(profile);
+        return Artisan.fromJson(profileData);
       }
-      return true;
+      return User.fromJson(profileData);
     } catch (e) {
       debugPrint('Login error: $e');
       _lastError = friendlyErrorMessage(
@@ -85,8 +51,7 @@ class AuthProvider {
         fallback:
             'Unable to log in. Please check your email and password and try again.',
       );
-      if (context.mounted) showAppMessage(context, _lastError!);
-      return false;
+      return null;
     }
   }
 
@@ -97,7 +62,7 @@ class AuthProvider {
           ? path.split('.').last.toLowerCase()
           : 'jpg';
       final fileName = '${DateTime.now().millisecondsSinceEpoch}.$fileExt';
-      final filePath = fileName;
+      final filePath = '$userId/$fileName';
 
       final bytes = await image.readAsBytes();
 
@@ -140,6 +105,56 @@ class AuthProvider {
     }
   }
 
+  String? _objectPathFromAvatarUrl(String? url) {
+    if (url == null || url.isEmpty) return null;
+    try {
+      final uri = Uri.parse(url);
+      final pathSegments = uri.pathSegments
+          .map((segment) => Uri.decodeComponent(segment))
+          .toList();
+      // The path in a Supabase storage URL is usually:
+      // /storage/v1/object/public/avatars/<userId>/<fileName>
+      final avatarsIndex = pathSegments.indexOf('avatars');
+      if (avatarsIndex == -1 || avatarsIndex >= pathSegments.length - 1) {
+        return null;
+      }
+      return pathSegments.sublist(avatarsIndex + 1).join('/');
+    } catch (e) {
+      debugPrint('Failed to parse avatar URL: $e');
+      return null;
+    }
+  }
+
+  /// Removes a single avatar object from the `avatars` bucket.
+  /// Never throws: storage cleanup should not block callers.
+  Future<void> deleteAvatarByUrl(String? url) async {
+    final objectPath = _objectPathFromAvatarUrl(url);
+    if (objectPath == null || objectPath.isEmpty) return;
+    try {
+      await supabase.storage.from('avatars').remove([objectPath]);
+    } catch (e) {
+      debugPrint('Failed to delete avatar file: $e');
+    }
+  }
+
+  /// Removes every avatar stored under the user's `<userId>/` folder.
+  /// Never throws: storage cleanup should not block callers.
+  Future<void> deleteUserAvatars(String userId) async {
+    if (userId.isEmpty) return;
+    try {
+      final files = await supabase.storage.from('avatars').list(path: userId);
+      if (files.isEmpty) return;
+      final paths = files
+          .map((file) => '$userId/${file.name}')
+          .where((path) => path.isNotEmpty)
+          .toList();
+      if (paths.isEmpty) return;
+      await supabase.storage.from('avatars').remove(paths);
+    } catch (e) {
+      debugPrint('Failed to delete user avatars: $e');
+    }
+  }
+
   Future<User?> signUp({
     required String email,
     required String password,
@@ -148,7 +163,30 @@ class AuthProvider {
     Map<String, dynamic>? artisanData,
   }) async {
     _lastError = null;
+    bool createdAuthUser = false;
+    String? createdUserId;
+    String? uploadedAvatarUrl;
     try {
+      final normalizedUsername = profileData.username.trim();
+      profileData.username = normalizedUsername;
+
+      // Check username availability BEFORE creating auth.users so we don't
+      // leave behind an orphaned Auth account on duplicate username.
+      try {
+        final existingUsername = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('username', normalizedUsername)
+            .maybeSingle();
+        if (existingUsername != null) {
+          _lastError =
+              'This username is already taken. Please choose a different username.';
+          return null;
+        }
+      } catch (checkError) {
+        debugPrint('Username availability check skipped: $checkError');
+      }
+
       final authResponse = await supabase.auth.signUp(
         email: email,
         password: password,
@@ -157,17 +195,31 @@ class AuthProvider {
       final authUser = authResponse.user;
       if (authUser == null) {
         _lastError = 'Unable to create your account. Please try again later.';
-        if (context.mounted) showAppMessage(context, _lastError!);
         return null;
+      }
+
+      if (authResponse.session == null) {
+        _lastError =
+            'Please confirm your email address before completing your profile, then log in.';
+        return null;
+      }
+      createdAuthUser = true;
+      createdUserId = authUser.id;
+
+      final newUser = profileData;
+      newUser.id = authUser.id;
+      if (newUser.role == 'artisan' && artisanData != null) {
+        final bio = artisanData['bio']?.toString().trim();
+        if (bio != null && bio.isNotEmpty) {
+          newUser.bio = bio;
+        }
       }
 
       String? avatarUrl;
       if (avatarFile != null) {
         avatarUrl = await uploadAvatar(avatarFile, authUser.id);
+        uploadedAvatarUrl = avatarUrl;
       }
-
-      final newUser = profileData;
-      newUser.id = authUser.id;
       newUser.avatarUrl = avatarUrl;
 
       // Insert into profiles
@@ -179,25 +231,46 @@ class AuthProvider {
           ...artisanData,
           'id': newUser.id,
         };
-        await supabase.from('artisans').insert(fullArtisanData);
-
-        if (context.mounted) {
-          navigateBasedOnRole(newUser, extraData: fullArtisanData);
+        try {
+          await supabase.from('artisans').insert(fullArtisanData);
+        } catch (artisanError) {
+          debugPrint('Artisan row insert failed: $artisanError');
+          // Attempt to clean up profile row so user is not stuck with a broken role
+          try {
+            await supabase.from('profiles').delete().eq('id', newUser.id);
+          } catch (_) {}
+          rethrow;
         }
-      } else {
-        if (context.mounted) {
-          navigateBasedOnRole(newUser);
-        }
+        return Artisan.fromJson({
+          ...newUser.toJson(),
+          'artisans': fullArtisanData,
+        });
       }
 
       return newUser;
     } catch (e) {
       debugPrint('Signup error: $e');
+      // Roll back an avatar that may have been uploaded before the failure.
+      await deleteAvatarByUrl(uploadedAvatarUrl);
+      if (createdUserId != null) {
+        await deleteUserAvatars(createdUserId);
+      }
+      if (createdAuthUser) {
+        // Roll back the newly created auth.users row so the user isn't stuck
+        // with "User already registered" when retrying.
+        try {
+          await supabase.rpc('delete_user');
+        } catch (rollbackError) {
+          debugPrint('Signup auth rollback failed: $rollbackError');
+        }
+        try {
+          await supabase.auth.signOut(scope: sb.SignOutScope.local);
+        } catch (_) {}
+      }
       _lastError = friendlyErrorMessage(
         e,
         fallback: 'Unable to sign up. Please try again later.',
       );
-      if (context.mounted) showAppMessage(context, _lastError!);
       return null;
     }
   }
@@ -252,7 +325,11 @@ class AuthProvider {
         }
       } else if (field == 'skills' && role == 'artisan') {
         // Assume skills is a comma separated string when editing
-        final List<String> skillsList = value.split(',').map((s) => s.trim()).toList();
+        final List<String> skillsList = value
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
         await supabase.from('artisans').update({'skills': skillsList}).eq('id', userId);
       } else if (field == 'instagram') {
         await supabase.from('artisans').update({'insta_username': value}).eq('id', userId);
@@ -292,20 +369,7 @@ class AuthProvider {
 
         // 4. Delete old avatar from storage if it exists
         if (oldUrl != null && oldUrl.isNotEmpty) {
-          try {
-            final Uri uri = Uri.parse(oldUrl);
-            final List<String> pathSegments = uri.pathSegments;
-            // The path in Supabase storage URL is usually: /storage/v1/object/public/bucket/path
-            // So if pathSegments contains 'avatars', the next segment is the filename
-            final int avatarsIndex = pathSegments.indexOf('avatars');
-            if (avatarsIndex != -1 && avatarsIndex < pathSegments.length - 1) {
-              final String oldFileName = pathSegments.last;
-              await supabase.storage.from('avatars').remove([oldFileName]);
-            }
-          } catch (e) {
-            debugPrint("Failed to delete old avatar file: $e");
-            // Don't rethrow, the update was successful
-          }
+          await deleteAvatarByUrl(oldUrl);
         }
 
         return url;
@@ -359,8 +423,31 @@ class AuthProvider {
   Future<bool> deleteAccount() async {
     _lastError = null;
     try {
+      // Best-effort storage cleanup before removing the account row.
+      try {
+        final userId = supabase.auth.currentUser?.id;
+        if (userId != null && userId.isNotEmpty) {
+          final profile = await supabase
+              .from('profiles')
+              .select('avatar_url')
+              .eq('id', userId)
+              .maybeSingle();
+          final avatarUrl = profile?['avatar_url'];
+          if (avatarUrl is String) {
+            await deleteAvatarByUrl(avatarUrl);
+          }
+          await deleteUserAvatars(userId);
+        }
+      } catch (cleanupError) {
+        debugPrint('Avatar cleanup before account deletion failed: $cleanupError');
+      }
+
       await supabase.rpc('delete_user');
-      await signOut();
+      try {
+        await supabase.auth.signOut(scope: sb.SignOutScope.local);
+      } catch (signOutError) {
+        debugPrint('Local sign out after delete error: $signOutError');
+      }
       return true;
     } catch (e) {
       debugPrint("Delete account error: $e");

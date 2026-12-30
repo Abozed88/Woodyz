@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:woodyz/config/env.dart';
 import 'package:woodyz/core/theme/theme_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/about.dart';
+import 'package:woodyz/features/auth/presentation/pages/account_and_security.dart';
 import 'package:woodyz/features/auth/presentation/pages/help.dart';
 import 'package:woodyz/features/auth/presentation/pages/privacy_policy.dart';
 
@@ -79,7 +82,19 @@ class SettingsPage extends StatelessWidget {
             child: _buildSettingTile(
               context,
               icon: Icons.lock_outline,
-              title: "Privacy & Security",
+              title: "Account & Security",
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AccountSecurity()),
+              ),
+            ),
+          ),
+          Material(
+            color: Colors.transparent,
+            child: _buildSettingTile(
+              context,
+              icon: Icons.privacy_tip_outlined,
+              title: "Privacy Policy",
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const PrivacyPolicyPage()),
@@ -102,6 +117,16 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
           ),
+          if (Secrets.sentryDsn.isNotEmpty)
+            Material(
+              color: Colors.transparent,
+              child: _buildSettingTile(
+                context,
+                icon: Icons.feedback_outlined,
+                title: "Send Feedback",
+                onTap: () => SentryFeedbackForm.show(context),
+              ),
+            ),
           Material(
             color: Colors.transparent,
             child: _buildSettingTile(

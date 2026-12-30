@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/widgets/profile_widgets.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 import 'package:woodyz/features/auth/presentation/pages/details.dart';
 import 'package:woodyz/features/auth/presentation/widgets/report_dialog.dart';
@@ -168,10 +169,23 @@ class ArtisanView extends StatelessWidget {
                       itemBuilder: (context, index) {
                         final item = items[index];
                         return InkWell(
-                          onTap: () {
+                          onTap: () async {
+                            bool isSaved = false;
+                            if (u != null && item.id != null) {
+                              final provider = ProductsProvider();
+                              try {
+                                isSaved = await provider.isProductSaved(
+                                  item.id!,
+                                  u!.id,
+                                );
+                              } catch (e) {
+                                debugPrint('Check saved state error: $e');
+                              }
+                            }
+                            if (!context.mounted) return;
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder:(context) => Details(p: item,a: artisan, u: u,alreadySaved: false,),),
+                              MaterialPageRoute(builder:(context) => Details(p: item,a: artisan, u: u,alreadySaved: isSaved,),),
                             );
                           },
                           borderRadius: BorderRadius.circular(8),
@@ -188,10 +202,10 @@ class ArtisanView extends StatelessWidget {
                                       children: [
                                         Expanded(
                                           child: item.imageUrl != null
-                                            ? Image.network(
-                                                item.imageUrl!,
+                                            ? CachedNetworkImage(
+                                                imageUrl: item.imageUrl!,
                                                 fit: BoxFit.cover,
-                                                errorBuilder: (context, error, stackTrace) => Container(
+                                                errorWidget: (context, url, error) => Container(
                                                   color: theme.colorScheme.surface,
                                                   child: const Icon(Icons.broken_image, size: 40),
                                                 ),

@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:woodyz/features/auth/presentation/utils/auth_navigation.dart';
 import 'package:lottie/lottie.dart';
 
 import '../../../../../core/theme/app_colors.dart';
@@ -20,13 +21,13 @@ class SignupArt extends StatefulWidget {
 }
 
 class _SignupArtState extends State<SignupArt> {
-  late Artisan artisan = Artisan.fromProfile(widget.user);
   final GlobalKey<FormState> _key = GlobalKey();
 
   File? _image;
   final ImagePicker _picker = ImagePicker();
   bool _isSigningUp = false;
 
+  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _bioController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _instaController = TextEditingController();
@@ -37,6 +38,7 @@ class _SignupArtState extends State<SignupArt> {
 
   @override
   void dispose() {
+    _phoneController.dispose();
     _bioController.dispose();
     _addressController.dispose();
     _instaController.dispose();
@@ -45,8 +47,11 @@ class _SignupArtState extends State<SignupArt> {
 
   Future<void> _pickImage() async {
     try {
-      final XFile? pickedFile =
-          await _picker.pickImage(source: ImageSource.gallery);
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1080,
+        imageQuality: 80,
+      );
 
       if (pickedFile != null && mounted) {
         setState(() {
@@ -206,8 +211,16 @@ class _SignupArtState extends State<SignupArt> {
                                   children: [
                                     CustomTextField(
                                       label: "Instagram Username",
-                                      hint: "your instagram username, so customers contact you",
+                                      hint: "username (without @)",
                                       controller: _instaController,
+                                    ),
+                                    const SizedBox(height: 24),
+
+                                    CustomTextField(
+                                      label: "Phone Number (Optional)",
+                                      hint: "phone",
+                                      controller: _phoneController,
+                                      keyboardType: TextInputType.phone,
                                     ),
                                     const SizedBox(height: 24),
 
@@ -342,15 +355,22 @@ class _SignupArtState extends State<SignupArt> {
 
       setState(() => _isSigningUp = true);
       try {
+        final rawPhone = _phoneController.text.trim();
+        final cleanedInsta = _instaController.text.trim().replaceFirst(RegExp(r'^@+'), '');
+        final bio = _bioController.text.trim();
+
+        widget.user.phone = rawPhone.isEmpty ? null : rawPhone;
+        widget.user.bio = bio;
+
         final artisanData = {
-          'bio': _bioController.text.trim(),
-          'insta_username': _instaController.text.trim(),
+          'bio': bio,
+          'insta_username': cleanedInsta,
           'address': _addressController.text.trim(),
-          'skills': _selectedSkills,
+          'skills': List<String>.from(_selectedSkills),
           'rating': 0.0,
         };
 
-        AuthProvider auth = AuthProvider(context: context);
+        final auth = AuthService();
         final cx = await auth.signUp(
           email: widget.email,
           password: widget.password,
@@ -359,8 +379,15 @@ class _SignupArtState extends State<SignupArt> {
           artisanData: artisanData,
         );
         
-        if (cx != null && mounted) {
-          // Navigation is handled in AuthProvider
+        if (!mounted) return;
+        if (cx != null) {
+          navigateBasedOnRole(context, cx);
+        } else {
+          showAppMessage(
+            context,
+            auth.lastError ??
+                'Unable to create your account. Please try again.',
+          );
         }
       } catch (e) {
         debugPrint('Artisan signup error: $e');

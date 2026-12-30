@@ -3,7 +3,7 @@ import 'package:woodyz/features/auth/presentation/pages/signup_cust.dart';
 import 'package:woodyz/features/auth/presentation/pages/artisan/signup_art.dart';
 import 'package:woodyz/features/auth/presentation/widgets/signup_widgets.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 import 'package:woodyz/core/theme/app_theme.dart';
 import 'package:woodyz/features/auth/presentation/widgets/country_selector.dart';
 

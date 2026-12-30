@@ -94,7 +94,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             }
 
             if (widget.hint == "you@gmail.com") {
-              final emailRegex = RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$');
+              final emailRegex = RegExp(r'^[\w-.+]+@([\w-]+\.)+[\w-]{2,}$');
               if (!emailRegex.hasMatch(text)) {
                 return "Enter a valid email address";
               }
@@ -107,11 +107,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
             }
 
             if (widget.label == "Instagram Username") {
-              if (raw.length > 30 ||
-                  raw.contains('!') ||
-                  raw.contains('@') ||
-                  raw.contains('#') ||
-                  raw.contains('&')) {
+              final normalized = text.replaceFirst(RegExp(r'^@+'), '');
+              if (!RegExp(r'^[a-zA-Z0-9._]{1,30}$').hasMatch(normalized)) {
                 return "Enter a valid Instagram username";
               }
             }

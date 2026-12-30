@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 
 class ChangePassword extends StatefulWidget {
   const ChangePassword({super.key});
@@ -32,12 +32,14 @@ class _ChangePasswordState extends State<ChangePassword> {
       }
 
       setState(() => _isUpdating = true);
-      final authProv = AuthProvider(context: context);
+      final authProv = AuthService();
       try {
         final success =
             await authProv.updatePassword(_passController.text.trim());
         if (!mounted) return;
         if (success) {
+          await authProv.signOut();
+          if (!mounted) return;
           showAppMessage(
             context,
             "Password updated successfully! Please login.",

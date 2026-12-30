@@ -206,7 +206,15 @@ String? _mapPostgrestException(sb.PostgrestException error) {
   final code = error.code ?? '';
   final message = error.message.toLowerCase();
 
-  if (code == '23505') return 'This item already exists.';
+  if (code == '23505') {
+    final details = (error.details ?? '').toString().toLowerCase();
+    if (message.contains('profiles_username_key') ||
+        details.contains('username') ||
+        message.contains('username')) {
+      return 'This username is already taken. Please choose a different username.';
+    }
+    return 'This item already exists.';
+  }
   if (code == '23502' || code == '23503') {
     return 'Some required information is missing or no longer available. Please refresh and try again.';
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/features/auth/presentation/widgets/explore_widgets.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 
 class Explore extends StatefulWidget {
   final Customer u;

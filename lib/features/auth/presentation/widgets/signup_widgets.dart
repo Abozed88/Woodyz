@@ -58,16 +58,9 @@ class _LocationState extends State<Location> {
     final theme = Theme.of(context);
     final primaryColor = theme.colorScheme.primary;
     final cities = LocationData.getCitiesForCountry(widget.user.country);
-    
-    // Sync selectedValue with current country's cities before building
-    if (cities != null) {
-      if (selectedValue == null || !cities.contains(selectedValue)) {
-        selectedValue = cities.isNotEmpty ? cities.first : null;
-        if (selectedValue != null) {
-          widget.user.location = selectedValue!;
-        }
-      }
-    }
+    final effectiveValue = (cities != null && cities.contains(selectedValue))
+        ? selectedValue
+        : (cities != null && cities.isNotEmpty ? cities.first : null);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +98,7 @@ class _LocationState extends State<Location> {
             child: cities != null 
               ? DropdownButtonHideUnderline(
                   child: DropdownButtonFormField<String>(
-                    initialValue: selectedValue,
+                    initialValue: effectiveValue,
                     isExpanded: true,
                     menuMaxHeight: 300,
                     dropdownColor: theme.colorScheme.surface,

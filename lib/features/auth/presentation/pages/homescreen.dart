@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/widgets/home_widgets.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
 
 class Homescreen extends StatefulWidget {
@@ -60,7 +60,9 @@ class _HomescreenState extends State<Homescreen> {
           minPrice: widget.minPrice,
           maxPrice: widget.maxPrice,
           location: widget.location,
-          country: widget.country ?? (widget.c?.country ?? widget.artisan?.country),
+          country: widget.artisan != null
+              ? null
+              : (widget.country ?? widget.c?.country),
           includeUnavailable: widget.artisan != null);
       if (!mounted) return;
       if (newItems.isEmpty) {
@@ -95,6 +97,18 @@ class _HomescreenState extends State<Homescreen> {
         showAppMessage(context, message);
       }
     }
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      page = 0;
+      items.clear();
+      continueLoading = true;
+      noProducts = false;
+      _error = null;
+      isLoading = false;
+    });
+    await _loadMore();
   }
 
   @override
@@ -147,30 +161,39 @@ class _HomescreenState extends State<Homescreen> {
     }
 
     return !noProducts ?
-      Column(
-      children: [
-        Products(scrollController: _scrollController, items: items, u: widget.c, a: widget.artisan,),
-        if (isLoading)
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Center(
-              child: SizedBox(
-                height: 60,
-                width: 60,
-                child: RepaintBoundary(
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: Lottie.asset(
-                      'assets/animations/progressloading.json',
-                      key: const ValueKey('loading_lottie'),
+      RefreshIndicator(
+        onRefresh: _refresh,
+        child: Column(
+        children: [
+          Products(
+            scrollController: _scrollController,
+            items: items,
+            u: widget.c,
+            a: widget.artisan,
+            onProductChanged: _refresh,
+          ),
+          if (isLoading)
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Center(
+                child: SizedBox(
+                  height: 60,
+                  width: 60,
+                  child: RepaintBoundary(
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: Lottie.asset(
+                        'assets/animations/progressloading.json',
+                        key: const ValueKey('loading_lottie'),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
-    ):
+        ],
+      ),
+      ):
         Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

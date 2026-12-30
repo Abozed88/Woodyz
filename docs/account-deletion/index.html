@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Request deletion of your Woodyz account and associated personal data." />
+  <meta name="theme-color" content="#1f1b16" />
+  <title>Account Deletion — Woodyz</title>
+  <style>
+    :root {
+      --brand: #fcb819;
+      --brand-dark: #d99a0b;
+      --bg: #faf8f4;
+      --surface: #ffffff;
+      --text: #211d18;
+      --muted: #6f675d;
+      --border: #eae4da;
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+      --danger-border: #fecdca;
+      --shadow: 0 10px 30px rgba(33, 29, 24, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: #8a5a00;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    a:hover,
+    a:focus-visible {
+      color: var(--brand-dark);
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 16px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      top: 16px;
+    }
+
+    .hero {
+      background: radial-gradient(circle at top right, #42351f 0%, #1f1b16 55%, #171410 100%);
+      color: #ffffff;
+      padding: 64px 24px 88px;
+    }
+
+    .hero-inner {
+      width: min(100%, 960px);
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 36px;
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-lead {
+      max-width: 680px;
+      margin: 0;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 1.05rem;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: 24px;
+      color: rgba(255, 255, 255, 0.62);
+      font-size: 0.9rem;
+    }
+
+    .page {
+      width: min(100%, 960px);
+      margin: -44px auto 0;
+      padding: 0 24px 56px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(24px, 5vw, 56px);
+    }
+
+    .intro {
+      margin-top: 0;
+      padding-bottom: 8px;
+      color: #3c352d;
+      font-size: 1.05rem;
+    }
+
+    .warning-box {
+      margin: 24px 0 32px;
+      padding: 18px 22px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-radius: 12px;
+      color: var(--danger);
+    }
+
+    .warning-box strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    section {
+      scroll-margin-top: 24px;
+      padding-top: 30px;
+      margin-top: 30px;
+      border-top: 1px solid var(--border);
+    }
+
+    section:first-of-type {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.3rem;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: #3f382f;
+    }
+
+    ol, ul {
+      margin: 8px 0 16px;
+      padding-left: 22px;
+      color: #3f382f;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    li strong {
+      color: var(--text);
+    }
+
+    .steps {
+      list-style: none;
+      padding-left: 0;
+      counter-reset: step;
+    }
+
+    .steps li {
+      position: relative;
+      padding-left: 44px;
+      margin-bottom: 14px;
+      min-height: 32px;
+    }
+
+    .steps li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #1a1408;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .form-box {
+      margin-top: 16px;
+      padding: 24px;
+      background: #fdfaf2;
+      border: 1px solid #f1e2b8;
+      border-radius: 12px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    input[type="email"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid #d7cfc2;
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid var(--brand);
+      outline-offset: 1px;
+      border-color: var(--brand-dark);
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 18px 0;
+      font-size: 0.92rem;
+      color: #3f382f;
+    }
+
+    .checkbox-row input {
+      margin-top: 4px;
+      accent-color: var(--brand-dark);
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 18px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #1a1408;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      background: var(--brand-dark);
+      color: #1a1408;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid #d7cfc2;
+    }
+
+    .btn-secondary:hover,
+    .btn-secondary:focus-visible {
+      background: #f5f0e6;
+      color: var(--text);
+    }
+
+    .form-status {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #2f6f44;
+    }
+
+    .form-status.error {
+      color: var(--danger);
+    }
+
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .data-card {
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #faf8f4;
+    }
+
+    .data-card h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .data-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.93rem;
+    }
+
+    footer {
+      width: min(100%, 960px);
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    footer a {
+      color: inherit;
+    }
+
+    @media (max-width: 600px) {
+      .hero {
+        padding: 44px 20px 72px;
+      }
+
+      .page {
+        padding: 0 16px 40px;
+      }
+
+      .card {
+        border-radius: 14px;
+      }
+
+      .form-box {
+        padding: 16px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        font-size: 11pt;
+      }
+
+      .hero {
+        background: #ffffff;
+        color: #000000;
+        padding: 0 0 16px;
+        border-bottom: 2px solid #000000;
+      }
+
+      .brand,
+      .eyebrow,
+      .hero-meta {
+        color: #000000;
+      }
+
+      .hero-lead {
+        color: #333333;
+      }
+
+      .page {
+        width: 100%;
+        margin: 0;
+        padding: 20px 0 0;
+      }
+
+      .card {
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .btn,
+      .form-box {
+        display: none;
+      }
+
+      section {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <a class="brand" href="../privacy-policy/" aria-label="Woodyz">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span>Woodyz</span>
+      </a>
+      <p class="eyebrow">Data Safety</p>
+      <h1>Account &amp; Data Deletion</h1>
+      <p class="hero-lead">
+        You can permanently delete your Woodyz account and associated personal data
+        at any time — either directly inside the app or by submitting a deletion
+        request below.
+      </p>
+      <div class="hero-meta">
+        <span>App: Woodyz (com.abozed88.woodyz)</span>
+        <span>Last updated: December 2026</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page">
+    <article class="card">
+      <p class="intro">
+        We respect your right to control your personal information. This page explains
+        how to permanently delete your <strong>Woodyz</strong> account, what data is
+        removed, and how to submit a request if you no longer have access to the app.
+      </p>
+
+      <div class="warning-box" role="note">
+        <strong>Permanent action</strong>
+        Deleting your account cannot be undone. Once deleted, your profile, saved
+        items, and any artisan product listings will be permanently removed.
+      </div>
+
+      <section id="in-app-deletion" aria-labelledby="in-app-deletion-heading">
+        <h2 id="in-app-deletion-heading">Option 1: Delete Your Account Inside the App (Immediate)</h2>
+        <p>If you still have Woodyz installed and can sign in, you can delete your account immediately:</p>
+        <ol class="steps">
+          <li>Open the <strong>Woodyz</strong> app and sign in to your account.</li>
+          <li>Go to the <strong>Profile</strong> tab.</li>
+          <li>Tap <strong>Account &amp; Security</strong> (also accessible via Settings &rarr; Privacy &amp; Security).</li>
+          <li>Under <strong>Advanced</strong>, tap <strong>Delete Account</strong>.</li>
+          <li>Confirm by tapping <strong>DELETE PERMANENTLY</strong>.</li>
+        </ol>
+        <p>
+          In-app deletion runs immediately and signs you out of your device.
+        </p>
+      </section>
+
+      <section id="request-form" aria-labelledby="request-form-heading">
+        <h2 id="request-form-heading">Option 2: Request Deletion Without the App</h2>
+        <p>
+          If you have uninstalled Woodyz or cannot access your account, fill out the
+          form below to prepare an email deletion request to our support team, or email
+          us directly at
+          <a href="mailto:woodyzSupport@gmail.com">woodyzSupport@gmail.com</a>.
+        </p>
+
+        <div class="form-box">
+          <form id="deletion-form" novalidate>
+            <div class="field">
+              <label for="email">Account email address *</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="you@example.com"
+                required
+                autocomplete="email"
+              />
+            </div>
+
+            <div class="field">
+              <label for="username">Username (optional)</label>
+              <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Your Woodyz username"
+              />
+            </div>
+
+            <div class="field">
+              <label for="account-type">Account type</label>
+              <select id="account-type" name="accountType">
+                <option value="Customer">Customer</option>
+                <option value="Artisan">Artisan</option>
+                <option value="Not sure">Not sure</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="reason">Additional details or reason (optional)</label>
+              <textarea
+                id="reason"
+                name="reason"
+                placeholder="Let us know if you need help deleting specific data or have a complaint."
+              ></textarea>
+            </div>
+
+            <label class="checkbox-row" for="confirm">
+              <input type="checkbox" id="confirm" required />
+              <span>
+                I confirm that I am the owner of this Woodyz account and understand that
+                account deletion is permanent and cannot be undone.
+              </span>
+            </label>
+
+            <div class="actions">
+              <button type="submit" class="btn">Prepare Deletion Email</button>
+              <button type="button" class="btn btn-secondary" id="copy-email-btn">
+                Copy Support Email
+              </button>
+            </div>
+            <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <p style="margin-top: 16px;">
+          To protect your account from unauthorized requests, we may reply to verify
+          ownership using the email address registered with your Woodyz account.
+          Verified email requests are processed within <strong>30 days</strong>.
+        </p>
+      </section>
+
+      <section id="data-details" aria-labelledby="data-details-heading">
+        <h2 id="data-details-heading">What Data Is Deleted &amp; What May Be Retained</h2>
+        <div class="data-grid">
+          <div class="data-card">
+            <h3>Deleted permanently</h3>
+            <ul>
+              <li>Authentication credentials (email &amp; login record)</li>
+              <li>Profile details (full name, username, phone number, city/country, bio)</li>
+              <li>Profile picture (avatar)</li>
+              <li>Artisan business details (address, skills, Instagram username)</li>
+              <li>Artisan product listings and uploaded product images</li>
+              <li>Saved / favorited products list</li>
+              <li>Submitted product reviews and ratings</li>
+            </ul>
+          </div>
+
+          <div class="data-card">
+            <h3>May be temporarily retained</h3>
+            <ul>
+              <li>
+                <strong>Safety &amp; abuse reports:</strong> Records related to fraud,
+                harassment, or policy-violation investigations may be retained only as
+                necessary to keep the community safe or comply with legal obligations.
+              </li>
+              <li>
+                <strong>Server backups &amp; security logs:</strong> Encrypted backups
+                may take up to <strong>30&ndash;90 days</strong> to automatically expire
+                and overwrite.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="related-links" aria-labelledby="related-links-heading">
+        <h2 id="related-links-heading">Questions or Complaints</h2>
+        <p>
+          If you experience any issue deleting your account or have a privacy complaint,
+          please contact us at
+          <a href="mailto:woodyzSupport@gmail.com">woodyzSupport@gmail.com</a>.
+          You can also read our full
+          <a href="../privacy-policy/">Privacy Policy</a>.
+        </p>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Woodyz. All rights reserved.</p>
+    <p>
+      <a href="../privacy-policy/">Privacy Policy</a>
+      &nbsp;&middot;&nbsp;
+      <a href="#main-content">Back to top</a>
+    </p>
+  </footer>
+
+  <script>
+    (function () {
+      var supportEmail = "woodyzSupport@gmail.com";
+      var form = document.getElementById("deletion-form");
+      var statusEl = document.getElementById("form-status");
+      var copyBtn = document.getElementById("copy-email-btn");
+
+      function setStatus(message, isError) {
+        statusEl.textContent = message;
+        statusEl.className = isError ? "form-status error" : "form-status";
+      }
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        var email = document.getElementById("email").value.trim();
+        var username = document.getElementById("username").value.trim();
+        var accountType = document.getElementById("account-type").value;
+        var reason = document.getElementById("reason").value.trim();
+        var confirmed = document.getElementById("confirm").checked;
+
+        if (!email || email.indexOf("@") === -1) {
+          setStatus("Please enter a valid account email address.", true);
+          return;
+        }
+
+        if (!confirmed) {
+          setStatus("Please confirm that you want to permanently delete this account.", true);
+          return;
+        }
+
+        var subject = "[Woodyz] Account Deletion Request";
+        var lines = [
+          "Hello Woodyz Support,",
+          "",
+          "I would like to permanently delete my Woodyz account and associated personal data.",
+          "",
+          "Account Email: " + email,
+          "Account Type: " + accountType
+        ];
+
+        if (username) {
+          lines.push("Username: " + username);
+        }
+        if (reason) {
+          lines.push("Details / Reason: " + reason);
+        }
+
+        lines.push(
+          "",
+          "I confirm that I am the owner of this account and understand this action cannot be undone."
+        );
+
+        var mailtoUrl =
+          "mailto:" +
+          supportEmail +
+          "?subject=" +
+          encodeURIComponent(subject) +
+          "&body=" +
+          encodeURIComponent(lines.join("\n"));
+
+        setStatus("Opening your email app with a pre-filled deletion request...", false);
+        window.location.href = mailtoUrl;
+      });
+
+      copyBtn.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(supportEmail).then(
+            function () {
+              setStatus("Copied " + supportEmail + " to your clipboard.", false);
+            },
+            function () {
+              setStatus("Email address: " + supportEmail, false);
+            }
+          );
+        } else {
+          setStatus("Email address: " + supportEmail, false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

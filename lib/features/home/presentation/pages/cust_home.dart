@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/features/auth/presentation/pages/saved.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 import 'package:woodyz/features/auth/presentation/pages/explore.dart';
 import 'package:woodyz/features/auth/presentation/pages/homescreen.dart';
 import 'package:woodyz/features/auth/presentation/pages/profile.dart';

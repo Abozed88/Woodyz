@@ -4,7 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/theme/app_theme.dart';
 import 'package:woodyz/core/widgets/custom_text_field.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:woodyz/features/auth/presentation/utils/auth_navigation.dart';
 import 'package:woodyz/features/auth/presentation/pages/signup.dart';
 import 'package:woodyz/features/auth/presentation/pages/change_password.dart';
 import 'package:lottie/lottie.dart';
@@ -64,14 +65,17 @@ class _LoginState extends State<Login> {
         if (mounted) {
           if (profileData['role'] == 'artisan') {
             final artisan = Artisan.fromJson(profileData);
-            AuthProvider(context: context).navigateBasedOnRole(artisan);
+            navigateBasedOnRole(context, artisan);
           } else {
             final profile = User.fromJson(profileData);
-            AuthProvider(context: context).navigateBasedOnRole(profile);
+            navigateBasedOnRole(context, profile);
           }
         }
       } catch (e) {
         debugPrint('Session restore error: $e');
+        try {
+          await supabase.auth.signOut(scope: SignOutScope.local);
+        } catch (_) {}
         if (mounted) {
           setState(() => _isLoading = false);
           showAppError(
@@ -144,16 +148,16 @@ class _LoginState extends State<Login> {
               final email = _resetEmailController.text.trim();
               if (email.isEmpty) {
                 showAppMessage(
-                  context,
+                  dialogContext,
                   "Enter your email address to reset password.",
                 );
                 return;
               }
 
-              final authProvider = AuthProvider(context: context);
+              final authService = AuthService();
               Navigator.pop(dialogContext);
 
-              final success = await authProvider.resetPassword(email);
+              final success = await authService.resetPassword(email);
 
               if (mounted) {
                 if (success) {
@@ -164,7 +168,7 @@ class _LoginState extends State<Login> {
                 } else {
                   showAppMessage(
                     context,
-                    authProvider.lastError ??
+                    authService.lastError ??
                         "Unable to send reset link. Please try again.",
                   );
                 }
@@ -412,10 +416,21 @@ class _LoginState extends State<Login> {
 
     setState(() => _isLoggingIn = true);
     try {
-      await AuthProvider(context: context).login(
+      final authService = AuthService();
+      final profile = await authService.login(
         email: _emailcontroller.text.trim(),
         password: _passcontroller.text.trim(),
       );
+      if (!mounted) return;
+      if (profile != null) {
+        navigateBasedOnRole(context, profile);
+      } else {
+        showAppMessage(
+          context,
+          authService.lastError ??
+              'Unable to log in. Please check your details and try again.',
+        );
+      }
     } catch (e) {
       debugPrint('Unexpected login error: $e');
       if (mounted) {

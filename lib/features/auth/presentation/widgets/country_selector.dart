@@ -25,6 +25,9 @@ class _CountrySelectorState extends State<CountrySelector> {
         : (_countries.contains('Lebanon')
             ? 'Lebanon'
             : (_countries.isNotEmpty ? _countries.first : null));
+    if (selectedValue != null && widget.user.country != selectedValue) {
+      widget.user.country = selectedValue!;
+    }
   }
 
   @override

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/core/utils/date_snippet.dart';
 import 'package:woodyz/features/products/presentation/providers/products_provider.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:woodyz/features/auth/presentation/pages/artisan_view.dart';
 
 class Widget1 extends StatelessWidget {
@@ -180,10 +181,10 @@ class Widget2 extends StatelessWidget {
                 padding: const EdgeInsets.all(3),
                 child: ClipOval(
                   child: artisan.avatarUrl != null && artisan.avatarUrl!.isNotEmpty
-                      ? Image.network(
-                          artisan.avatarUrl!,
+                      ? CachedNetworkImage(
+                          imageUrl: artisan.avatarUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Image.asset(
+                          errorWidget: (context, url, error) => Image.asset(
                             "assets/images/profile.webp",
                             fit: BoxFit.cover,
                           ),

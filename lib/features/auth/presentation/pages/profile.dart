@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:woodyz/core/errors/error_handler.dart';
 import 'package:woodyz/features/auth/presentation/widgets/profile_widgets.dart';
-import 'package:woodyz/features/auth/presentation/providers/auth_provider.dart';
+import 'package:woodyz/features/auth/data/auth_service.dart';
 import 'package:woodyz/features/auth/presentation/pages/settings.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
@@ -40,7 +40,7 @@ class _ProfileState extends State<Profile> {
 
     setState(() => _isUpdating = true);
 
-    final authProvider = AuthProvider(context: context);
+    final authProvider = AuthService();
     try {
       final success = await authProvider.updateUserField(
         userId: u.id,
@@ -72,7 +72,7 @@ class _ProfileState extends State<Profile> {
       bool citySynced = true;
       String? cityError;
       if (defaultCity != null) {
-        final syncProvider = AuthProvider(context: context);
+        final syncProvider = AuthService();
         citySynced = await syncProvider.updateUserField(
           userId: u.id,
           role: u.role,
@@ -129,11 +129,15 @@ class _ProfileState extends State<Profile> {
   Future<void> _pickAndUploadAvatar() async {
     if (_isUpdatingAvatar) return;
     try {
-      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1080,
+        imageQuality: 80,
+      );
       if (image == null || !mounted) return;
 
       setState(() => _isUpdatingAvatar = true);
-      final authProv = AuthProvider(context: context);
+      final authProv = AuthService();
       final String? newUrl = await authProv.updateAvatar(
         File(image.path),
         u.id,
@@ -282,7 +286,7 @@ class _ProfileState extends State<Profile> {
                           if (_editingField == "Skills")
                             IconButton(
                               onPressed: _isUpdating ? null : () => _handleSave("Skills"),
-                              icon: const Icon(Icons.check_circle, color: Colors.yellow, size: 20),
+                              icon: Icon(Icons.check_circle, color: theme.colorScheme.primary, size: 22),
                             )
                           else
                             IconButton(
@@ -311,6 +315,7 @@ class _ProfileState extends State<Profile> {
                       else
                         Wrap(
                           spacing: 8,
+                          runSpacing: 8,
                           children: (u as Artisan).skills.map((skill) => Chip(
                             label: Text(
                               skill, 
@@ -527,7 +532,7 @@ class _ProfileState extends State<Profile> {
                         ),
                       ),
                     ) 
-                  : const Icon(Icons.check_circle, color: Colors.yellow, size: 20))
+                  : Icon(Icons.check_circle, color: primaryColor, size: 22))
               : Icon(Icons.edit, color: theme.colorScheme.onSurface.withValues(alpha: 0.5), size: 18),
             constraints: const BoxConstraints(),
             padding: const EdgeInsets.all(8),

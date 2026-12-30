@@ -1,30 +1,44 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:woodyz/app.dart';
+import 'package:woodyz/core/errors/error_handler.dart';
+import 'package:woodyz/core/utils/date_snippet.dart';
+import 'package:woodyz/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('formatDateSnippet', () {
+    test('returns fallback for null or empty values', () {
+      expect(formatDateSnippet(null, fallback: 'N/A'), 'N/A');
+      expect(formatDateSnippet('   ', fallback: 'N/A'), 'N/A');
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('truncates ISO timestamp to default length', () {
+      expect(formatDateSnippet('2026-12-29T14:30:00Z'), '2026-12-29');
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('returns full string when shorter than length', () {
+      expect(formatDateSnippet('2026-12', length: 10), '2026-12');
+    });
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  group('friendlyErrorMessage', () {
+    test('maps SocketException to offline message', () {
+      expect(
+        friendlyErrorMessage(const SocketException('Failed host lookup')),
+        noInternetMessage,
+      );
+    });
+
+    test('returns fallback for unknown errors', () {
+      expect(
+        friendlyErrorMessage(Exception('raw internal detail'), fallback: 'Oops'),
+        'Oops',
+      );
+    });
+  });
+
+  testWidgets('StartupErrorApp renders friendly message', (tester) async {
+    await tester.pumpWidget(const StartupErrorApp());
+    expect(find.textContaining('Unable to start Woodyz.'), findsOneWidget);
   });
 }
